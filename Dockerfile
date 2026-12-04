@@ -5,7 +5,7 @@ WORKDIR /app
 COPY .mvn/ .mvn/
 COPY mvnw .
 COPY pom.xml .
-RUN ./mvnw -B dependency:go-offline
+RUN chmod +x mvnw && ./mvnw -B dependency:go-offline
 
 # Copiar el source y compilar
 COPY src ./src
@@ -15,11 +15,10 @@ RUN ./mvnw -B clean package -DskipTests
 FROM eclipse-temurin:17-jre-focal
 WORKDIR /app
 
-# Copiar el jar generado (ajusta el nombre si tu pom.xml tiene otro artifactId)
-ARG JAR_FILE=target/demo-0.0.1-SNAPSHOT.jar
-COPY --from=build ${JAR_FILE} app.jar
+# Copiar el jar generado
+COPY --from=build /app/target/*.jar app.jar
 
-# Variables por defecto (sobreescribibles con -e o docker-compose env_file)
+# Variables por defecto (sobreescribibles desde Render)
 ENV SPRING_PROFILES_ACTIVE=postgres
 ENV JAVA_OPTS=""
 
