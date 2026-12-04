@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout('Plantillas de ticket', 'plantillas', ~{::content})}">
+<body>
+<div th:fragment="content" class="templates-page">
+    <section class="page-head">
+        <div>
+            <span class="eyebrow"><svg class="icon"><use href="#i-file"/></svg>General</span>
+            <h1>Plantillas de ticket</h1>
+            <p>Abre un incidente con contexto técnico real. Tipo, prioridad, SLA, etiquetas y pasos llegan precargados al formulario.</p>
+        </div>
+        <div class="page-actions">
+            <button type="button" class="btn btn-primary" data-open-ticket>
+                <svg class="icon"><use href="#i-plus"/></svg>
+                Nuevo ticket en blanco
+            </button>
+        </div>
+    </section>
+
+    <section class="template-hero">
+        <span class="template-hero-icon"><svg class="icon"><use href="#i-file"/></svg></span>
+        <div class="template-hero-body">
+            <span class="eyebrow eyebrow-light">Apertura guiada</span>
+            <h2>Empieza con el contexto correcto</h2>
+            <p>Cada plantilla define prioridad, horas de SLA, etiquetas, pasos para reproducir y una descripción con ejemplos concretos. Todo se puede editar antes de guardar.</p>
+        </div>
+        <div class="template-hero-stats">
+            <div><strong th:text="${templateCount}">9</strong><span>plantillas</span></div>
+            <div><strong th:text="${templateTypeCount}">4</strong><span>tipos de ticket</span></div>
+            <div><strong>100%</strong><span>editable</span></div>
+        </div>
+    </section>
+
+    <div class="template-toolbar">
+        <div class="template-filters" role="group" aria-label="Filtrar plantillas por categoría">
+            <button type="button" class="template-filter" th:each="entry : ${templateCategories}"
+                    th:classappend="${entry.key == 'all' ? ' active' : ''}"
+                    th:attr="data-template-filter=${entry.key},aria-pressed=${entry.key == 'all' ? 'true' : 'false'}">
+                <span th:text="${templateCategoryLabels[entry.key]}">Todas</span>
+                <span class="template-filter-count" th:text="${entry.value}">9</span>
+            </button>
+        </div>
+        <label class="template-search">
+            <svg class="icon"><use href="#i-search"/></svg>
+            <input type="search" id="templateSearch" placeholder="Buscar por nombre o etiqueta..."
+                   autocomplete="off" aria-label="Buscar plantillas"/>
+        </label>
+    </div>
+
+    <div class="template-section-head">
+        <div>
+            <h2>Elige una plantilla</h2>
+            <p>Se abrirá el formulario con los valores sugeridos y la fecha límite calculada.</p>
+        </div>
+        <span class="badge badge-slate" id="templateVisibleCount"
+              th:text="${templateCount} + ' disponibles'">9 disponibles</span>
+    </div>
+
+    <div class="template-grid" id="templateGrid">
+        <article class="card template-card" th:each="template : ${templates}"
+                 th:attr="data-template-category=${template.category},data-template-search=${template.searchText}">
+            <div class="template-card-head">
+                <span class="template-icon" th:classappend="' tone-' + ${template.tone}">
+                    <svg class="icon"><use th:attr="href='#i-' + ${template.icon}"/></svg>
+                </span>
+                <div class="template-card-title">
+                    <h3 th:text="${template.name}">Incidente de producción</h3>
+                    <span th:text="${template.description}">Descripción de la plantilla.</span>
+                </div>
+            </div>
+
+            <div class="template-badges">
+                <span class="badge badge-slate" th:text="${template.categoryLabel}">Incidentes</span>
+                <span class="badge badge-slate" th:text="${template.typeLabel}">Incidente</span>
+                <span class="badge"
+                      th:classappend="${template.priority == 'CRITICAL'} ? ' badge-red' : (${template.priority == 'HIGH'} ? ' badge-amber' : ' badge-blue')"
+                      th:text="${template.priorityLabel}">Crítica</span>
+                <span class="badge badge-green" th:text="${template.slaLabel}">SLA 4h</span>
+            </div>
+
+            <div class="template-tags">
+                <span class="template-tag" th:each="tag : ${template.tags}" th:text="'#' + ${tag}">#produccion</span>
+            </div>
+
+            <div class="template-data">
+                <svg class="icon"><use href="#i-target"/></svg>
+                <span><strong>Datos clave:</strong> <span th:text="${template.pointsText}">Impacto, inicio, logs y workaround</span></span>
+            </div>
+
+            <div class="template-sections" th:text="'Secciones: ' + ${template.sectionsText}">
+                Secciones: Impacto · Evidencia · Mitigación
+            </div>
+
+            <pre class="template-preview" th:text="${template.body}">Contenido sugerido...</pre>
+
+            <div class="template-card-foot">
+                <button type="button" class="btn btn-primary btn-block"
+                        data-open-ticket
+                        th:attr="data-template-title=${template.title},data-template-body=${template.body},data-template-type=${template.type},data-template-priority=${template.priority},data-template-sla=${template.slaHours},data-template-tags=${template.tagsText},data-template-steps=${template.steps}">
+                    <svg class="icon"><use href="#i-plus"/></svg>
+                    Usar plantilla
+                </button>
+            </div>
+        </article>
+    </div>
+
+    <div class="template-empty" id="templateEmpty" hidden>
+        <svg class="icon"><use href="#i-search"/></svg>
+        <strong>Sin resultados</strong>
+        <p>Prueba con otro nombre, etiqueta o categoría.</p>
+    </div>
+
+    <article class="card template-guide">
+        <div class="card-head">
+            <div>
+                <h2 class="card-title">Cómo funciona</h2>
+                <p class="card-subtitle">Tres pasos y el incidente queda listo para el flujo.</p>
+            </div>
+        </div>
+        <ol class="template-steps">
+            <li>
+                <span class="template-step-number">1</span>
+                <div><strong>Elige la plantilla</strong><p>Se precargan tipo, prioridad, SLA y etiquetas.</p></div>
+            </li>
+            <li>
+                <span class="template-step-number">2</span>
+                <div><strong>Completa los ejemplos</strong><p>Sustituye los corchetes por datos reales: impacto, logs y pasos.</p></div>
+            </li>
+            <li>
+                <span class="template-step-number">3</span>
+                <div><strong>Guarda el ticket</strong><p>Entra al backlog con la información mínima lista.</p></div>
+            </li>
+        </ol>
+    </article>
+</div>
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}"/>
+    <title th:text="${ticket.code} + ' · Seguimiento · DEV DESK'">Seguimiento · DEV DESK</title>
+    <style>
+        :root { --navy:#113264; --navy-dark:#0B2246; --blue:#1D63ED; --bg:#F5F7FA; --line:#E2E8F0;
+                --text:#0F172A; --muted:#64748B; --green:#10B981; --amber:#F59E0B; }
+        * { box-sizing:border-box; }
+        body { margin:0; background:var(--bg); color:var(--text);
+               font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+        .wrap { max-width:860px; margin:0 auto; padding:28px 18px 60px; }
+        .brand { display:flex; align-items:center; gap:10px; margin-bottom:22px; }
+        .mark { width:34px; height:34px; border-radius:10px; background:linear-gradient(135deg,var(--navy),var(--navy-dark));
+                color:#fff; display:grid; place-items:center; }
+        .mark svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.8;
+                    stroke-linecap:round; stroke-linejoin:round; }
+        .brand strong { letter-spacing:.08em; }
+        .brand small { display:block; color:var(--muted); font-size:11px; letter-spacing:.14em; }
+        .card { background:#fff; border:1px solid var(--line); border-radius:16px; padding:24px; margin-bottom:18px;
+                box-shadow:0 10px 30px rgba(15,23,42,.05); }
+        .code { color:var(--blue); font-weight:700; font-size:13px; letter-spacing:.04em; }
+        h1 { margin:8px 0 14px; font-size:24px; line-height:1.25; }
+        .badges { display:flex; flex-wrap:wrap; gap:8px; }
+        .pill { border-radius:99px; padding:5px 11px; font-size:12px; font-weight:650; background:#EEF2FF; color:#4338CA; }
+        .pill.green { background:#ECFDF5; color:#047857; }
+        .pill.amber { background:#FFFBE6; color:#B45309; }
+        .pill.slate { background:#F1F5F9; color:#475569; }
+        .meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:14px; margin-top:22px; }
+        .meta div { border-top:1px solid var(--line); padding-top:12px; }
+        .meta span { display:block; color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.08em; }
+        .meta strong { font-size:14px; }
+        .progress-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+        .track { height:8px; background:#E2E8F0; border-radius:99px; overflow:hidden; }
+        .fill { height:100%; background:linear-gradient(90deg,var(--blue),var(--green)); border-radius:99px; }
+        h2 { font-size:15px; margin:0 0 12px; }
+        p.desc { white-space:pre-line; line-height:1.65; color:#334155; margin:0; }
+        .comment { display:flex; gap:12px; padding:14px 0; border-top:1px solid var(--line); }
+        .avatar { flex:0 0 34px; height:34px; border-radius:50%; color:#fff; display:grid; place-items:center;
+                  font-size:11px; font-weight:700; }
+        .comment strong { font-size:13px; }
+        .comment time { color:var(--muted); font-size:11px; margin-left:8px; }
+        .comment p { margin:5px 0 0; white-space:pre-line; line-height:1.55; color:#334155; font-size:14px; }
+        .empty { color:var(--muted); font-size:13px; }
+        footer { text-align:center; color:var(--muted); font-size:11px; margin-top:26px; }
+        @media (max-width:600px) { .card { padding:18px; } h1 { font-size:20px; } }
+    </style>
+</head>
+<body>
+<div class="wrap">
+    <div class="brand">
+        <span class="mark">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="5"/>
+                <path d="m8 9 3 3-3 3M13 15h4"/>
+            </svg>
+        </span>
+        <div><strong>DEV DESK</strong><small>SEGUIMIENTO PARA EL CLIENTE</small></div>
+    </div>
+
+    <section class="card">
+        <span class="code" th:text="${ticket.code}">INC-106</span>
+        <h1 th:text="${ticket.title}">Botón de checkout no responde en móvil</h1>
+        <div class="badges">
+            <span class="pill" th:text="${ticket.statusLabel}">En desarrollo</span>
+            <span class="pill amber" th:text="${ticket.priorityLabel}">Crítica</span>
+            <span class="pill slate" th:if="${ticket.client != null}" th:text="${ticket.client}">Shoply</span>
+        </div>
+        <div class="meta">
+            <div><span>Proyecto</span><strong th:text="${ticket.projectName}">Frontend</strong></div>
+            <div><span>Creado</span><strong th:text="${ticket.createdAtLabel}">18 nov 2026</strong></div>
+            <div><span>Objetivo SLA</span><strong th:text="${ticket.slaLabel}">4h restantes</strong></div>
+            <div><span>Última actualización</span><strong th:text="${ticket.updatedLabel}">hace 12 min</strong></div>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="progress-head">
+            <h2>Progreso del ticket</h2>
+            <span class="pill green" th:text="${ticket.progressPercent} + '%'">60%</span>
+        </div>
+        <div class="track"><div class="fill" th:style="'width:' + ${ticket.progressPercent} + '%'"></div></div>
+    </section>
+
+    <section class="card">
+        <h2>Descripción del incidente</h2>
+        <p class="desc" th:text="${ticket.description}">Descripción del incidente.</p>
+    </section>
+
+    <section class="card">
+        <h2>Comentarios públicos</h2>
+        <div th:if="${ticket.comments != null and !ticket.comments.isEmpty()}">
+            <div class="comment" th:each="comment : ${ticket.comments}">
+                <span class="avatar" th:style="'background:' + ${comment.authorColor}"
+                      th:text="${comment.authorInitials}">VR</span>
+                <div>
+                    <strong th:text="${comment.authorName}">Valentina Ríos</strong>
+                    <time th:text="${comment.createdAtLabel}">hace 2 h</time>
+                    <p th:text="${comment.body}">Comentario público.</p>
+                </div>
+            </div>
+        </div>
+        <p class="empty" th:if="${ticket.comments == null or ticket.comments.isEmpty()}">
+            Todavía no hay actualizaciones públicas para este ticket.
+        </p>
+    </section>
+
+    <footer>Enlace de solo lectura · generado por DEV DESK · no requiere acceso al panel interno</footer>
+</div>
+</body>
+</html>

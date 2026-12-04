@@ -1,0 +1,4 @@
+[checkout] address drawer opened
+[checkout] overlay mounted (z-index 40)
+[checkout] pay button click ignored: pointer-events none inherited from .drawer-overlay
+[checkout] validation passed, navigation aborted

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout('Proyectos', 'projects', ~{::content})}">
+<body>
+<div th:fragment="content" class="projects-page">
+    <section class="page-head">
+        <div>
+            <span class="eyebrow"><svg class="icon"><use href="#i-folder"/></svg>Incidentes</span>
+            <h1>Proyectos y módulos</h1>
+            <p>Distribución de incidentes por servicio y estado de salud de cada módulo.</p>
+        </div>
+        <div class="page-actions">
+            <a th:href="@{/admin}" class="btn btn-ghost" th:if="${isAdmin}">
+                <svg class="icon"><use href="#i-settings"/></svg>
+                Gestionar catálogo
+            </a>
+            <button type="button" class="btn btn-primary" data-open-ticket>
+                <svg class="icon"><use href="#i-plus"/></svg>
+                Nuevo ticket
+            </button>
+        </div>
+    </section>
+
+    <section class="stat-strip">
+        <div class="stat-tile">
+            <span class="stat-icon tone-blue"><svg class="icon"><use href="#i-ticket"/></svg></span>
+            <div>
+                <strong th:text="${totalTickets}">28</strong>
+                <span>tickets históricos</span>
+            </div>
+        </div>
+        <div class="stat-tile">
+            <span class="stat-icon tone-amber"><svg class="icon"><use href="#i-loader"/></svg></span>
+            <div>
+                <strong th:text="${totalOpen}">18</strong>
+                <span>abiertos ahora</span>
+            </div>
+        </div>
+        <div class="stat-tile">
+            <span class="stat-icon tone-red"><svg class="icon"><use href="#i-flame"/></svg></span>
+            <div>
+                <strong th:text="${totalCritical}">7</strong>
+                <span>críticos activos</span>
+            </div>
+        </div>
+        <div class="stat-tile">
+            <span class="stat-icon tone-indigo"><svg class="icon"><use href="#i-user"/></svg></span>
+            <div>
+                <strong th:text="${unassigned}">5</strong>
+                <span>sin responsable</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="projects-section">
+        <div class="projects-section-head">
+            <div>
+                <span class="eyebrow">Portafolio de servicios</span>
+                <h2>Estado de cada módulo</h2>
+                <p>Carga de trabajo, críticos activos y avance de resolución de incidentes.</p>
+            </div>
+            <span class="count-pill">
+                <svg class="icon"><use href="#i-folder"/></svg>
+                <span th:text="${projects != null ? #lists.size(projects) : 0} + ' módulos'">4 módulos</span>
+            </span>
+        </div>
+
+        <div class="project-grid">
+            <article class="card project-card" th:each="project : ${projects}"
+                     th:classappend="${project.active} ? '' : ' is-inactive'">
+                <div class="project-accent" th:style="'background:' + ${project.color}"></div>
+                <div class="project-head">
+                    <span class="project-icon" th:style="'background:' + ${project.color} + '14;color:' + ${project.color}">
+                        <svg class="icon"><use th:attr="href='#i-' + ${project.icon}"/></svg>
+                    </span>
+                    <div class="project-title">
+                        <div class="project-name-row">
+                            <h2 th:text="${project.name}">API Backend</h2>
+                            <span class="badge badge-slate" th:text="${project.projectKey}">API</span>
+                            <span class="badge badge-amber" th:unless="${project.active}">Inactivo</span>
+                        </div>
+                        <p th:text="${project.description}">Servicios REST, pagos y autenticación.</p>
+                    </div>
+                    <span class="health-pill"
+                          th:classappend="${project.criticalTickets > 0} ? ' health-danger' : (${project.openTickets > 0} ? ' health-warning' : ' health-ok')">
+                        <i class="health-dot"></i>
+                        <span th:text="${project.criticalTickets > 0} ? 'Atención' : (${project.openTickets > 0} ? 'Activo' : 'Al día')">Activo</span>
+                    </span>
+                </div>
+
+                <div class="project-stats">
+                    <div>
+                        <strong th:text="${project.openTickets}">6</strong>
+                        <span>abiertos</span>
+                    </div>
+                    <div>
+                        <strong class="text-danger" th:text="${project.criticalTickets}">3</strong>
+                        <span>críticos</span>
+                    </div>
+                    <div>
+                        <strong th:text="${project.resolvedTickets}">4</strong>
+                        <span>resueltos</span>
+                    </div>
+                    <div>
+                        <strong th:text="${project.totalTickets}">10</strong>
+                        <span>total</span>
+                    </div>
+                </div>
+
+                <div class="project-progress">
+                    <div class="progress-head">
+                        <span>Avance de resolución</span>
+                        <strong th:text="${project.resolvedPercent} + '%'">40%</strong>
+                    </div>
+                    <div class="progress">
+                        <div class="progress-fill is-green" th:style="'width:' + ${project.resolvedPercent} + '%'"></div>
+                    </div>
+                </div>
+
+                <div class="project-foot">
+                    <a th:href="@{/tickets(project=${project.id})}" class="btn btn-secondary btn-sm">
+                        <svg class="icon"><use href="#i-ticket"/></svg>
+                        Ver tickets
+                    </a>
+                    <a th:href="@{/tickets(view='kanban',project=${project.id})}" class="btn btn-ghost btn-sm">
+                        <svg class="icon"><use href="#i-kanban"/></svg>
+                        Tablero
+                        <svg class="icon"><use href="#i-arrow-right"/></svg>
+                    </a>
+                </div>
+            </article>
+        </div>
+
+        <div class="card empty-state" th:if="${projects == null or projects.isEmpty()}">
+            <span class="empty-icon"><svg class="icon"><use href="#i-folder"/></svg></span>
+            <h3>Sin proyectos configurados</h3>
+            <p>Agrega el primer módulo desde la configuración del sistema.</p>
+            <a th:href="@{/admin}" class="btn btn-primary" th:if="${isAdmin}">
+                <svg class="icon"><use href="#i-settings"/></svg>
+                Ir a configuración
+            </a>
+        </div>
+    </section>
+</div>
+</body>
+</html>

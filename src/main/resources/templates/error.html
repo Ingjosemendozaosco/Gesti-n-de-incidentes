@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}"/>
+    <title>Algo salió mal · DEV DESK</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}"/>
+</head>
+<body class="error-body">
+<div th:replace="~{fragments/icons :: sprite}"></div>
+<main class="error-page">
+    <div class="error-brand">
+        <span class="brand-mark large">
+            <svg class="icon"><use href="#i-devdesk"/></svg>
+        </span>
+        <div class="brand-text">
+            <strong>DEV DESK</strong>
+            <span>SOPORTE IT</span>
+        </div>
+    </div>
+    <div class="error-card">
+        <span class="error-code" th:text="${status != null ? status : '500'}">500</span>
+        <h1 th:text="${status == 404 ? 'Página no encontrada' : 'No pudimos completar la operación'}">
+            Página no encontrada
+        </h1>
+        <p th:if="${status == 404}">
+            El ticket, artículo o recurso que buscas no existe o fue movido.
+        </p>
+        <p th:unless="${status == 404}">
+            Ocurrió un error inesperado. Revisa los datos e inténtalo de nuevo.
+        </p>
+        <div class="error-actions">
+            <a th:href="@{/dashboard}" class="btn btn-primary">
+                <svg class="icon"><use href="#i-dashboard"/></svg>
+                Volver al panel
+            </a>
+            <a th:href="@{/tickets}" class="btn btn-ghost">
+                <svg class="icon"><use href="#i-ticket"/></svg>
+                Ver tickets
+            </a>
+        </div>
+    </div>
+    <p class="error-foot">DEV DESK · Gestión de incidentes para equipos de desarrollo</p>
+</main>
+</body>
+</html>

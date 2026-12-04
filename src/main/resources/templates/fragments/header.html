@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+<header class="topbar" th:fragment="header">
+    <div class="topbar-left">
+        <button type="button" class="icon-btn menu-btn" data-sidebar-toggle aria-label="Abrir menú">
+            <svg class="icon"><use href="#i-menu"/></svg>
+        </button>
+        <div class="topbar-greeting">
+            <span>Hola,</span>
+            <strong th:text="${currentUser.displayName}">Valentina</strong>
+            <span class="wave"><svg class="icon"><use href="#i-user-check"/></svg></span>
+        </div>
+        <span class="topbar-divider"></span>
+        <div class="topbar-context">
+            <span class="status-dot" th:classappend="' avail-' + ${currentUser.availabilityKey}"></span>
+            <span th:text="${currentUser.availabilityLabel}">Disponible</span>
+        </div>
+    </div>
+
+    <div class="topbar-right">
+        <button type="button" class="search-trigger" data-command-open>
+            <svg class="icon"><use href="#i-search"/></svg>
+            <span>Buscar ticket, dev o etiqueta...</span>
+            <kbd>Ctrl K</kbd>
+        </button>
+        <button type="button" class="icon-btn mobile-search-btn" data-command-open aria-label="Buscar">
+            <svg class="icon"><use href="#i-search"/></svg>
+        </button>
+
+        <button type="button" class="btn btn-success new-ticket-btn" data-open-ticket>
+            <svg class="icon"><use href="#i-plus"/></svg>
+            <span class="btn-label">Nuevo Ticket</span>
+        </button>
+
+        <div class="dropdown" data-dropdown>
+            <button type="button" class="icon-btn bell-btn" data-dropdown-toggle aria-label="Notificaciones">
+                <svg class="icon"><use href="#i-bell"/></svg>
+                <span class="notif-count" th:if="${unreadNotifications > 0}" th:text="${unreadNotifications}">4</span>
+            </button>
+            <div class="dropdown-panel notifications-panel" data-dropdown-menu>
+                <div class="dropdown-head">
+                    <div>
+                        <h3>Notificaciones</h3>
+                        <p><span th:text="${unreadNotifications}">4</span> sin leer</p>
+                    </div>
+                    <span class="badge badge-blue" th:if="${unreadNotifications > 0}">En vivo</span>
+                </div>
+                <div class="notification-list" th:if="${recentNotifications != null and !recentNotifications.isEmpty()}">
+                    <a th:each="n : ${recentNotifications}"
+                       th:href="@{/notifications/{id}/open(id=${n.id})}"
+                       class="notification-item"
+                       th:classappend="${!n.read} ? ' unread'">
+                        <span class="notif-icon" th:classappend="' tone-' + ${n.typeKey}">
+                            <svg class="icon"><use th:attr="href='#i-' + ${n.typeIcon}"/></svg>
+                        </span>
+                        <span class="notif-body">
+                            <span class="notif-text" th:text="${n.message}">Carlos te mencionó</span>
+                            <span class="notif-time" th:text="${n.createdAtLabel}">hace 10 min</span>
+                        </span>
+                        <span class="unread-dot" th:if="${!n.read}"></span>
+                    </a>
+                </div>
+                <div class="dropdown-empty" th:if="${recentNotifications == null or recentNotifications.isEmpty()}">
+                    <svg class="icon"><use href="#i-bell"/></svg>
+                    <p>Sin notificaciones por ahora</p>
+                </div>
+                <div class="dropdown-foot">
+                    <a th:href="@{/notifications}" class="link">Ver todas</a>
+                    <form th:action="@{/notifications/read-all}" method="post" th:if="${unreadNotifications > 0}">
+                        <button type="submit" class="link-button">
+                            <svg class="icon"><use href="#i-check"/></svg>
+                            Marcar como leídas
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="dropdown" data-dropdown>
+            <button type="button" class="profile-trigger" data-dropdown-toggle aria-label="Perfil">
+                <span class="avatar avatar-sm" th:style="'background:' + ${currentUser.avatarColor}"
+                      th:text="${currentUser.initials}">VR</span>
+                <span class="profile-trigger-text">
+                    <strong th:text="${currentUser.displayName}">Valentina</strong>
+                    <span th:text="${currentUser.specialtyLabel}">Frontend</span>
+                </span>
+                <svg class="icon chevron"><use href="#i-chevron-down"/></svg>
+            </button>
+            <div class="dropdown-panel profile-panel" data-dropdown-menu>
+                <div class="profile-panel-head">
+                    <span class="avatar avatar-lg" th:style="'background:' + ${currentUser.avatarColor}"
+                          th:text="${currentUser.initials}">VR</span>
+                    <div>
+                        <strong th:text="${currentUser.name}">Valentina Ríos</strong>
+                        <span th:text="${currentUser.roleLabel} + ' · ' + ${currentUser.email}">Administrador</span>
+                    </div>
+                </div>
+                <div class="menu-section">
+                    <span class="menu-label">Disponibilidad (automática)</span>
+                    <div class="availability-readonly">
+                        <i class="status-dot" th:classappend="' avail-' + ${currentUser.availabilityKey}"></i>
+                        <span th:text="${currentUser.availabilityLabel}">Disponible</span>
+                    </div>
+                    <span class="field-hint">Se calcula según tus tickets y tu sesión.</span>
+                </div>
+                <div class="menu-section">
+                    <a th:href="@{/perfil}" class="menu-item">
+                        <svg class="icon"><use href="#i-user"/></svg>
+                        Mi perfil
+                    </a>
+                    <a th:href="@{/tickets/mine}" class="menu-item">
+                        <svg class="icon"><use href="#i-ticket"/></svg>
+                        Mis tickets
+                        <span class="menu-count" th:text="${navMine}">4</span>
+                    </a>
+                    <a th:href="@{/team}" class="menu-item">
+                        <svg class="icon"><use href="#i-users"/></svg>
+                        Mi equipo
+                    </a>
+                    <a th:href="@{/notifications}" class="menu-item">
+                        <svg class="icon"><use href="#i-bell"/></svg>
+                        Notificaciones
+                        <span class="menu-count" th:if="${unreadNotifications > 0}" th:text="${unreadNotifications}">4</span>
+                    </a>
+                    <a th:href="@{/configuracion}" class="menu-item" th:if="${isAdmin}">
+                        <svg class="icon"><use href="#i-settings"/></svg>
+                        Configuración
+                    </a>
+                </div>
+                <div class="menu-footer">
+                    <button type="button" class="menu-item danger" data-demo-logout>
+                        <svg class="icon"><use href="#i-logout"/></svg>
+                        Cerrar sesión
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</header>
+</body>
+</html>

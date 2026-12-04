@@ -1,0 +1,57 @@
+version: "3.8"
+
+services:
+  # --- Base de datos PostgreSQL ---
+  db:
+    image: postgres:18-alpine
+    container_name: devdesk-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: devdesk
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    # Salud inicial para esperar a que PostgreSQL listeo
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # --- Aplicación DEV DESK ---
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: devdesk-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # --- Sobreescribe estos valores con tu .env o variables de entorno ---
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/devdesk
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      SPRING_PROFILES_ACTIVE: postgres
+      # --------------------------------
+      # Si usas autenticación real (AuthService), añade aquí:
+      # AUTH_JWT_SECRET=tu_secreto_aqui
+      # --------------------------------
+    ports:
+      - "8080:8080"
+    # Healthcheck simple: intenta GET al /login (siempre que la app esté lista)
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/login"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+    # Mapea el hostuploads a la carpeta de la app (opcional, si quieres persistencia de archivos)
+    volumes:
+      - ./uploads:/app/uploads:ro
+
+volumes:
+  pg_data:

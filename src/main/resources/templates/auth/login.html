@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <meta name="description" content="DEV DESK — Acceso al panel de gestión de incidentes"/>
+    <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}"/>
+    <title>Iniciar sesión · DEV DESK</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}"/>
+</head>
+<body class="login-body">
+<div th:replace="~{fragments/icons :: sprite}"></div>
+
+<main class="login-shell">
+    <section class="login-hero">
+        <div class="login-brand">
+            <span class="brand-mark large">
+                <svg class="icon"><use href="#i-devdesk"/></svg>
+            </span>
+            <div class="brand-text">
+                <strong>DEV DESK</strong>
+                <span>SOPORTE IT</span>
+            </div>
+        </div>
+
+        <div class="login-hero-copy">
+            <h1>Panel de incidencias del equipo de desarrollo.</h1>
+            <p>Registro, asignación y seguimiento de tickets en un solo lugar.</p>
+        </div>
+
+        <div class="login-hero-foot">
+            <span class="status-dot avail-available"></span>
+            Uso interno · DEV DESK
+        </div>
+    </section>
+
+    <section class="login-panel">
+        <form class="login-card" th:action="@{/login}" method="post">
+            <div class="login-brand login-brand-mobile">
+                <span class="brand-mark large">
+                    <svg class="icon"><use href="#i-devdesk"/></svg>
+                </span>
+                <div class="brand-text">
+                    <strong>DEV DESK</strong>
+                    <span>SOPORTE IT</span>
+                </div>
+            </div>
+
+            <h2>Iniciar sesión</h2>
+            <p class="login-subtitle">Accede con tu correo del equipo para continuar.</p>
+
+            <div class="login-alert error" th:if="${loginError != null}">
+                <svg class="icon"><use href="#i-alert"/></svg>
+                <span th:text="${loginError}">Correo o contraseña incorrectos.</span>
+            </div>
+            <div class="login-alert ok" th:if="${logoutOk != null}">
+                <svg class="icon"><use href="#i-check-circle"/></svg>
+                <span>Sesión cerrada correctamente.</span>
+            </div>
+
+            <label class="login-field">
+                <span class="login-label">Correo electrónico</span>
+                <span class="login-input">
+                    <svg class="icon"><use href="#i-mail"/></svg>
+                    <input type="email" name="email" autocomplete="username" autofocus required
+                           placeholder="nombre@empresa.com"
+                           th:value="${loginForm != null ? loginForm.email : ''}"/>
+                </span>
+            </label>
+
+            <label class="login-field">
+                <span class="login-label">Contraseña</span>
+                <span class="login-input">
+                    <svg class="icon"><use href="#i-lock"/></svg>
+                    <input id="loginPassword" type="password" name="password"
+                           autocomplete="current-password" required placeholder="••••••••"/>
+                    <button type="button" class="login-eye" data-toggle-password
+                            aria-label="Mostrar u ocultar contraseña">
+                        <svg class="icon"><use href="#i-eye"/></svg>
+                    </button>
+                </span>
+            </label>
+
+            <input type="hidden" name="redirect" th:if="${redirect != null}" th:value="${redirect}"/>
+
+            <button type="submit" class="btn btn-primary login-submit">
+                <svg class="icon"><use href="#i-arrow-right"/></svg>
+                Entrar al panel
+            </button>
+        </form>
+    </section>
+</main>
+
+<script>
+    (function () {
+        "use strict";
+        var password = document.getElementById("loginPassword");
+        var eye = document.querySelector("[data-toggle-password]");
+
+        if (eye && password) {
+            eye.addEventListener("click", function () {
+                var show = password.type === "password";
+                password.type = show ? "text" : "password";
+                eye.classList.toggle("active", show);
+            });
+        }
+    })();
+</script>
+</body>
+</html>

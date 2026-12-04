@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout('Notificaciones', 'notifications', ~{::content})}">
+<body>
+<div th:fragment="content">
+    <section class="page-head">
+        <div>
+            <span class="eyebrow"><svg class="icon"><use href="#i-bell"/></svg>Actividad</span>
+            <h1>Notificaciones</h1>
+            <p>Menciones, asignaciones y alertas de SLA de tu actividad en DEV DESK.</p>
+        </div>
+        <div class="page-actions">
+            <form th:action="@{/notifications/read-all}" method="post" th:if="${unread > 0}">
+                <button type="submit" class="btn btn-ghost">
+                    <svg class="icon"><use href="#i-check-circle"/></svg>
+                    Marcar todas como leídas
+                </button>
+            </form>
+            <a th:href="@{/dashboard}" class="btn btn-primary">
+                <svg class="icon"><use href="#i-dashboard"/></svg>
+                Ir al panel
+            </a>
+        </div>
+    </section>
+
+    <div class="notifications-summary">
+        <span class="badge badge-blue" th:if="${unread > 0}" th:text="${unread} + ' sin leer'">4 sin leer</span>
+        <span class="badge badge-green" th:if="${unread == 0}">
+            <svg class="icon"><use href="#i-check"/></svg>
+            Todo al día
+        </span>
+        <div class="segmented">
+            <button type="button" class="segment active" data-notif-filter="all">Todas</button>
+            <button type="button" class="segment" data-notif-filter="unread">Sin leer</button>
+        </div>
+    </div>
+
+    <div class="card notifications-card" th:if="${notifications != null and !notifications.isEmpty()}">
+        <div class="notification-page-list" id="notificationList">
+            <a th:each="n : ${notifications}"
+               th:href="@{/notifications/{id}/open(id=${n.id})}"
+               class="notification-row" th:classappend="${!n.read} ? ' unread'"
+               th:attr="data-read=${n.read}">
+                <span class="notif-icon large" th:classappend="' tone-' + ${n.typeKey}">
+                    <svg class="icon"><use th:attr="href='#i-' + ${n.typeIcon}"/></svg>
+                </span>
+                <span class="notif-body">
+                    <span class="notif-page-head">
+                        <span class="badge badge-slate" th:text="${n.typeLabel}">Mención</span>
+                        <span class="notif-time" th:text="${n.createdAtLabel}">hace 10 min</span>
+                    </span>
+                    <strong th:text="${n.message}">Carlos Mendoza te mencionó en INC-102</strong>
+                    <span class="notif-actor" th:if="${n.actorName != null}">
+                        <span class="avatar avatar-xs" th:style="'background:' + ${n.actorColor}"
+                              th:text="${n.actorInitials}">CM</span>
+                        <span th:text="${n.actorName}">Carlos Mendoza</span>
+                    </span>
+                </span>
+                <span class="unread-dot" th:if="${!n.read}"></span>
+                <svg class="icon notification-arrow"><use href="#i-chevron-right"/></svg>
+            </a>
+        </div>
+        <div class="notification-page-empty" id="notificationEmpty" hidden>
+            <span class="empty-icon"><svg class="icon"><use href="#i-check-circle"/></svg></span>
+            <h3>No hay notificaciones sin leer</h3>
+            <p>Has revisado todo. Cambia el filtro para ver el historial completo.</p>
+        </div>
+    </div>
+
+    <div class="card empty-state" th:if="${notifications == null or notifications.isEmpty()}">
+        <span class="empty-icon"><svg class="icon"><use href="#i-bell"/></svg></span>
+        <h3>Sin notificaciones</h3>
+        <p>Cuando alguien te mencione, asigne un ticket o se acerque un SLA, aparecerá aquí.</p>
+        <a th:href="@{/tickets}" class="btn btn-primary">Explorar tickets</a>
+    </div>
+
+    <section class="card notification-prefs">
+        <div class="card-head">
+            <div>
+                <h2 class="card-title">Preferencias de aviso</h2>
+                <p class="card-subtitle">Tus avisos se guardan en tu cuenta y se aplican de inmediato.</p>
+            </div>
+        </div>
+        <div class="pref-grid">
+            <button type="button" class="pref-item" data-pref="sla"
+                    th:classappend="${prefSla} ? ' is-on'"
+                    th:attr="aria-pressed=${prefSla}"
+                    aria-label="Activar o desactivar avisos de SLA crítico">
+                <span class="pref-icon tone-red"><svg class="icon"><use href="#i-flame"/></svg></span>
+                <span>
+                    <strong>SLA crítico</strong>
+                    <small>Avisar 30 min antes del vencimiento.</small>
+                </span>
+                <span class="switch" aria-hidden="true"></span>
+            </button>
+            <button type="button" class="pref-item" data-pref="mentions"
+                    th:classappend="${prefMentions} ? ' is-on'"
+                    th:attr="aria-pressed=${prefMentions}"
+                    aria-label="Activar o desactivar avisos de menciones">
+                <span class="pref-icon tone-indigo"><svg class="icon"><use href="#i-at"/></svg></span>
+                <span>
+                    <strong>Menciones</strong>
+                    <small>Cuando te referencian en un comentario.</small>
+                </span>
+                <span class="switch" aria-hidden="true"></span>
+            </button>
+            <button type="button" class="pref-item" data-pref="assignments"
+                    th:classappend="${prefAssignments} ? ' is-on'"
+                    th:attr="aria-pressed=${prefAssignments}"
+                    aria-label="Activar o desactivar avisos de asignación">
+                <span class="pref-icon tone-blue"><svg class="icon"><use href="#i-user-check"/></svg></span>
+                <span>
+                    <strong>Asignaciones</strong>
+                    <small>Al recibir un ticket nuevo.</small>
+                </span>
+                <span class="switch" aria-hidden="true"></span>
+            </button>
+        </div>
+    </section>
+</div>
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout('Mi perfil', 'profile', ~{::content})}">
+<body>
+<div th:fragment="content">
+    <section class="page-head">
+        <div>
+            <span class="eyebrow"><svg class="icon"><use href="#i-user"/></svg>General</span>
+            <h1>Mi perfil</h1>
+            <p>Tus datos, tu disponibilidad calculada automáticamente y la seguridad de tu cuenta.</p>
+        </div>
+        <div class="page-actions">
+            <a th:href="@{/team}" class="btn btn-secondary">
+                <svg class="icon"><use href="#i-users"/></svg>
+                Ver equipo
+            </a>
+        </div>
+    </section>
+
+    <div class="profile-grid">
+        <article class="card profile-hero">
+            <span class="avatar avatar-xl" th:style="'background:' + ${profile.avatarColor}"
+                  th:text="${profile.initials}">VR</span>
+            <h2 th:text="${profile.name}">Valentina Ríos</h2>
+            <p th:text="${profile.displayName + ' · ' + profile.email}">Valentina · valentina@devdesk.io</p>
+            <span class="availability-chip" th:classappend="' avail-' + ${profile.availabilityKey}">
+                <i class="status-dot"></i>
+                <span th:text="${profile.availabilityLabel}">Disponible</span>
+            </span>
+            <div th:if="${profile != null}" class="profile-list">
+                <div>
+                    <span>Rol</span>
+                    <strong th:text="${profile.roleLabel}">Administrador</strong>
+                </div>
+                <div>
+                    <span>Especialidad</span>
+                    <strong th:text="${profile.specialtyLabel}">Frontend</strong>
+                </div>
+                <div>
+                    <span>Turno</span>
+                    <strong th:text="${profile.shift != null ? profile.shift : 'No definido'}">Turno mañana</strong>
+                </div>
+                <div>
+                    <span>Tickets activos</span>
+                    <strong th:text="${profile.activeTickets}">0</strong>
+                </div>
+                <div>
+                    <span>Resueltos</span>
+                    <strong th:text="${profile.resolvedTickets}">0</strong>
+                </div>
+            </div>
+        </article>
+
+        <div>
+            <article class="card profile-section">
+                <div class="card-head">
+                    <div>
+                        <h2 class="card-title">Estado de disponibilidad</h2>
+                        <p class="card-subtitle">Se calcula solo; no se cambia manualmente.</p>
+                    </div>
+                    <span class="badge badge-blue">Automático</span>
+                </div>
+                <div class="profile-note">
+                    <svg class="icon"><use href="#i-info"/></svg>
+                    <span>
+                        <strong>Disponible</strong>: sin tickets activos.
+                        <strong>Resolviendo</strong>: trabajando en uno o varios tickets.
+                        <strong>Ocupado</strong>: documentando o revisando tickets pendientes.
+                        <strong>Desconectado</strong>: sin sesión iniciada.
+                    </span>
+                </div>
+            </article>
+
+            <article class="card profile-section">
+                <div class="card-head">
+                    <div>
+                        <h2 class="card-title">Mis méritos</h2>
+                        <p class="card-subtitle"
+                           th:text="${'Tickets resueltos: ' + (merits != null ? #lists.size(merits) : 0)}">Tickets resueltos: 0</p>
+                    </div>
+                    <svg class="icon"><use href="#i-star"/></svg>
+                </div>
+                <div th:if="${merits == null or #lists.isEmpty(merits)}" class="empty-state">
+                    <svg class="icon"><use href="#i-star"/></svg>
+                    <p>Aún no hay méritos. Cuando resuelvas tu primer ticket aparecerá aquí.</p>
+                </div>
+                <ul th:if="${merits != null and !#lists.isEmpty(merits)}" class="merit-list">
+                    <li th:each="merit : ${merits}">
+                        <span class="merit-icon"><svg class="icon"><use href="#i-check-circle"/></svg></span>
+                        <span class="merit-body">
+                            <a th:href="@{/tickets/{id}(id=${merit.id})}" class="merit-title"
+                               th:text="${merit.code + ' · ' + merit.title}">INC-101 · Ticket</a>
+                            <span class="merit-meta">
+                                <span th:text="${merit.projectName != null ? merit.projectName : 'Sin proyecto'}">Proyecto</span>
+                                · <span th:text="${merit.priorityLabel}">Media</span>
+                                · <span th:text="${merit.resolvedLabel}">1 ene · 10:00</span>
+                                <span th:if="${merit.timeLabel != null and merit.timeLabel != '0m'}"
+                                      th:text="'· ' + ${merit.timeLabel}">· 1h</span>
+                            </span>
+                        </span>
+                    </li>
+                </ul>
+            </article>
+
+            <article class="card profile-section">
+                <div class="card-head">
+                    <div>
+                        <h2 class="card-title">Seguridad</h2>
+                        <p class="card-subtitle">Actualiza tu contraseña de acceso.</p>
+                    </div>
+                    <svg class="icon"><use href="#i-lock"/></svg>
+                </div>
+                <form th:action="@{/perfil/password}" method="post" th:object="${passwordForm}">
+                    <div class="profile-form-grid">
+                        <div class="form-field">
+                            <label for="currentPassword">Contraseña actual</label>
+                            <input type="password" id="currentPassword" th:field="*{currentPassword}"
+                                   autocomplete="current-password" required/>
+                        </div>
+                        <div class="form-field">
+                            <label for="newPassword">Nueva contraseña</label>
+                            <input type="password" id="newPassword" th:field="*{newPassword}"
+                                   autocomplete="new-password" minlength="6" required/>
+                        </div>
+                        <div class="form-field">
+                            <label for="confirmPassword">Confirmar contraseña</label>
+                            <input type="password" id="confirmPassword" th:field="*{confirmPassword}"
+                                   autocomplete="new-password" minlength="6" required/>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <svg class="icon"><use href="#i-shield-check"/></svg>
+                        Actualizar contraseña
+                    </button>
+                </form>
+            </article>
+        </div>
+    </div>
+</div>
+</body>
+</html>

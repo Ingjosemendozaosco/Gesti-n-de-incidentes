@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout('Administración', 'admin', ~{::content})}">
+<body>
+<div th:fragment="content" class="catalog-page">
+    <section class="page-head">
+        <div>
+            <span class="eyebrow"><svg class="icon"><use href="#i-chart"/></svg>Administración</span>
+            <h1>Administración</h1>
+            <p>Reportes, equipo, catálogos y reglas de operación en una sola página.</p>
+        </div>
+        <div class="page-actions">
+            <button type="button" class="btn btn-primary" data-open-ticket>
+                <svg class="icon"><use href="#i-plus"/></svg>
+                Nuevo ticket
+            </button>
+        </div>
+    </section>
+
+    <th:block>
+        <section class="admin-kpi-grid">
+            <article class="card admin-kpi">
+                <span class="stat-icon tone-blue"><svg class="icon"><use href="#i-clock"/></svg></span>
+                <div>
+                    <span>MTTR promedio</span>
+                    <strong th:text="${admin.mttrLabel}">6h 20m</strong>
+                    <small>desde la creación hasta el cierre</small>
+                </div>
+            </article>
+            <article class="card admin-kpi">
+                <span class="stat-icon tone-green"><svg class="icon"><use href="#i-check-circle"/></svg></span>
+                <div>
+                    <span>Tasa de cierre</span>
+                    <strong th:text="${admin.closureRate} + '%'">43%</strong>
+                    <small th:text="${admin.resolvedTickets} + ' de ' + ${admin.totalTickets} + ' tickets'">12 de 28</small>
+                </div>
+            </article>
+            <article class="card admin-kpi">
+                <span class="stat-icon tone-indigo"><svg class="icon"><use href="#i-shield-check"/></svg></span>
+                <div>
+                    <span>Cumplimiento SLA</span>
+                    <strong th:text="${admin.slaCompliance} + '%'">92%</strong>
+                    <small>resueltos dentro del objetivo</small>
+                </div>
+            </article>
+            <article class="card admin-kpi">
+                <span class="stat-icon tone-red"><svg class="icon"><use href="#i-flame"/></svg></span>
+                <div>
+                    <span>Críticos abiertos</span>
+                    <strong th:text="${admin.criticalOpen}">7</strong>
+                    <small th:text="${admin.unassignedOpen} + ' sin asignar en total'">5 sin asignar</small>
+                </div>
+            </article>
+        </section>
+
+        <div class="admin-grid">
+            <article class="card">
+                <div class="card-head">
+                    <div>
+                        <h2 class="card-title">MTTR por desarrollador</h2>
+                        <p class="card-subtitle">Tiempo medio de resolución y carga actual.</p>
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table class="data-table compact-table">
+                        <thead>
+                        <tr>
+                            <th>Desarrollador</th>
+                            <th>Resueltos</th>
+                            <th>MTTR</th>
+                            <th>SLA</th>
+                            <th>Carga</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="dev : ${admin.devMetrics}">
+                            <td>
+                                <span class="assignee">
+                                    <span class="avatar avatar-xs" th:style="'background:' + ${dev.color}"
+                                          th:text="${dev.initials}">CM</span>
+                                    <span>
+                                        <strong th:text="${dev.name}">Carlos Mendoza</strong>
+                                        <small th:text="${dev.specialtyLabel}">Backend</small>
+                                    </span>
+                                </span>
+                            </td>
+                            <td>
+                                <strong th:text="${dev.resolved}">4</strong>
+                                <small class="cell-sub" th:text="${dev.active} + ' activos'">2 activos</small>
+                            </td>
+                            <td><strong th:text="${dev.mttrLabel}">8h 10m</strong></td>
+                            <td>
+                                <span class="badge" th:classappend="${dev.slaCompliance >= 90} ? ' badge-green' : (${dev.slaCompliance >= 70} ? ' badge-amber' : ' badge-red')"
+                                      th:text="${dev.slaCompliance} + '%'">92%</span>
+                            </td>
+                            <td class="cell-progress">
+                                <div class="progress">
+                                    <div class="progress-fill" th:classappend="${dev.workloadPercent >= 100} ? ' is-danger' : (${dev.workloadPercent >= 80} ? ' is-warning' : '')"
+                                         th:style="'width:' + ${dev.workloadPercent} + '%'"></div>
+                                </div>
+                                <small th:text="${dev.active} + ' / ' + ${wipLimit}">3 / 4</small>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </article>
+
+            <article class="card">
+                <div class="card-head">
+                    <div>
+                        <h2 class="card-title">Distribución por estado</h2>
+                        <p class="card-subtitle">Foto actual del flujo de trabajo.</p>
+                    </div>
+                    <span class="badge badge-slate" th:text="${admin.openTickets} + ' abiertos'">18 abiertos</span>
+                </div>
+                <div class="status-distribution">
+                    <div class="status-bar-row" th:each="metric : ${admin.statusMetrics}">
+                        <div class="status-bar-head">
+                            <span class="status-pill" th:classappend="' status-' + ${metric.key}"
+                                  th:text="${metric.label}">En análisis</span>
+                            <span><strong th:text="${metric.count}">4</strong> · <span th:text="${metric.percent} + '%'">14%</span></span>
+                        </div>
+                        <div class="progress">
+                            <div class="progress-fill" th:classappend="' fill-' + ${metric.key}"
+                                 th:style="'width:' + ${metric.percent} + '%'"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="mini-stats">
+                    <span><strong th:text="${admin.createdToday}">3</strong> creados hoy</span>
+                    <span><strong th:text="${admin.createdWeek}">14</strong> última semana</span>
+                    <span><strong th:text="${admin.openTickets}">18</strong> abiertos</span>
+                </div>
+            </article>
+        </div>
+
+        <article class="card">
+            <div class="card-head">
+                <div>
+                    <h2 class="card-title">MTTR por módulo</h2>
+                    <p class="card-subtitle">Dónde se concentra el esfuerzo de resolución.</p>
+                </div>
+                <a th:href="@{/projects}" class="link">Ver proyectos</a>
+            </div>
+            <div class="module-grid">
+                <div class="module-card" th:each="project : ${admin.projectMetrics}">
+                    <div class="module-head">
+                        <span class="project-dot" th:style="'background:' + ${project.color}"></span>
+                        <strong th:text="${project.name}">API Backend</strong>
+                        <span class="badge badge-slate" th:text="${project.total} + ' tickets'">10 tickets</span>
+                    </div>
+                    <div class="module-stats">
+                        <div>
+                            <span>MTTR</span>
+                            <strong th:text="${project.mttrLabel}">7h 40m</strong>
+                        </div>
+                        <div>
+                            <span>Abiertos</span>
+                            <strong th:text="${project.open}">6</strong>
+                        </div>
+                        <div>
+                            <span>Críticos</span>
+                            <strong class="text-danger" th:text="${project.critical}">3</strong>
+                        </div>
+                    </div>
+                    <div class="progress">
+                        <div class="progress-fill is-green" th:style="'width:' + ${project.resolvedPercent} + '%'"></div>
+                    </div>
+                    <small class="cell-sub" th:text="${project.resolvedPercent} + '% resuelto'">40% resuelto</small>
+                </div>
+            </div>
+        </article>
+    </th:block>
+
+    <th:block>
+        <article class="card">
+            <div class="card-head">
+                <div>
+                    <h2 class="card-title">Roles, especialidades y disponibilidad</h2>
+                    <p class="card-subtitle">El rol define permisos; la especialidad guía la auto-asignación.</p>
+                </div>
+                <span class="badge badge-blue" th:text="${#lists.size(admin.team)} + ' desarrolladores'">4 desarrolladores</span>
+            </div>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Desarrollador</th>
+                        <th>Rol</th>
+                        <th>Especialidad</th>
+                        <th>Disponibilidad</th>
+                        <th>Turno</th>
+                        <th>Estado</th>
+                        <th></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="user : ${admin.team}">
+                        <td>
+                            <span class="assignee">
+                                <span class="avatar avatar-sm" th:style="'background:' + ${user.avatarColor}"
+                                      th:text="${user.initials}">VR</span>
+                                <span>
+                                    <strong th:text="${user.name}">Valentina Ríos</strong>
+                                    <small th:text="${user.email}">valentina@devdesk.io</small>
+                                </span>
+                            </span>
+                        </td>
+                        <td><span class="badge badge-blue" th:text="${user.roleLabel}">Administrador</span></td>
+                        <td><span class="badge badge-indigo" th:text="${user.specialtyLabel}">Frontend</span></td>
+                        <td>
+                            <span class="availability">
+                                <i class="status-dot" th:classappend="' avail-' + ${user.availabilityKey}"></i>
+                                <span th:text="${user.availabilityLabel}">Disponible</span>
+                            </span>
+                        </td>
+                        <td class="cell-muted" th:text="${user.shift != null ? user.shift : 'Sin turno'}">Turno mañana</td>
+                        <td>
+                            <span class="badge" th:classappend="${user.active} ? ' badge-green' : ' badge-slate'"
+                                  th:text="${user.active} ? 'Activo' : 'Inactivo'">Activo</span>
+                        </td>
+                        <td class="cell-actions">
+                            <button type="button" class="icon-btn" title="Editar"
+                                    th:attr="data-team-edit=${user.id},data-user-name=${user.name},data-user-role=${user.roleName},data-user-specialty=${user.specialtyName},data-user-shift=${user.shift},data-user-active=${user.active},data-user-teams=${user.teamKeys}">
+                                <svg class="icon"><use href="#i-edit"/></svg>
+                            </button>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </article>
+
+        <article class="card team-admin-card" id="adminTeams">
+            <div class="card-head">
+                <div>
+                    <h2 class="card-title">Equipos</h2>
+                    <p class="card-subtitle">Crea equipos y asígnalos desde el botón de edición de cada persona.</p>
+                </div>
+                <span class="badge badge-blue" th:text="${#lists.size(catalogTeams)} + ' equipos'">3 equipos</span>
+            </div>
+            <div class="team-admin-grid">
+                <form th:action="@{/admin/teams}" method="post" class="team-create-form">
+                    <div class="form-field">
+                        <label for="newTeamName">Nombre del equipo</label>
+                        <input type="text" id="newTeamName" name="name" maxlength="60" required placeholder="Ej. Plataforma"/>
+                    </div>
+                    <div class="form-field">
+                        <label for="newTeamColor">Color</label>
+                        <input type="color" id="newTeamColor" name="color" value="#1D63ED"/>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        <svg class="icon"><use href="#i-plus"/></svg>
+                        Agregar equipo
+                    </button>
+                </form>
+                <div class="team-admin-list">
+                    <div class="team-admin-row" th:each="team : ${catalogTeams}">
+                        <span class="team-catalog-dot" th:style="'background:' + ${team.color}"></span>
+                        <div class="team-admin-info">
+                            <strong th:text="${team.name}">Plataforma</strong>
+                            <small th:text="${team.memberCount} + ' miembros'">3 miembros</small>
+                        </div>
+                        <span class="badge" th:classappend="${team.active} ? ' badge-green' : ' badge-slate'"
+                              th:text="${team.active} ? 'Activo' : 'Inactivo'">Activo</span>
+                        <form th:action="@{/admin/teams/{id}/toggle(id=${team.id})}" method="post">
+                            <button type="submit" class="btn btn-ghost btn-sm"
+                                    th:text="${team.active} ? 'Desactivar' : 'Activar'">Desactivar</button>
+                        </form>
+                    </div>
+                    <p class="hint" th:if="${catalogTeams == null or catalogTeams.isEmpty()}">
+                        Aún no hay equipos. Crea el primero con el formulario.
+                    </p>
+                </div>
+            </div>
+        </article>
+
+        <div class="admin-grid">
+            <article class="card">
+                <div class="card-head">
+                    <div>
+                        <h2 class="card-title">Auto-asignación</h2>
+                        <p class="card-subtitle">Regla aplicada cuando un ticket se crea sin responsable.</p>
+                    </div>
+                    <span class="badge badge-indigo" th:text="${admin.settings.autoAssignMode}">SPECIALTY</span>
+                </div>
+                <ol class="rule-list">
+                    <li>
+                        <span class="rule-number">1</span>
+                        <div>
+                            <strong>Especialidad del proyecto</strong>
+                            <p>FRONTEND → Frontend · API/DB → Backend · INFRA → DevOps.</p>
+                        </div>
+                    </li>
+                    <li>
+                        <span class="rule-number">2</span>
+                        <div>
+                            <strong>Menor carga activa</strong>
+                            <p>Se descartan los desarrolladores inactivos y se ordena por tickets abiertos.</p>
+                        </div>
+                    </li>
+                    <li>
+                        <span class="rule-number">3</span>
+                        <div>
+                            <strong>Límite WIP</strong>
+                            <p>El equipo opera con máximo <strong th:text="${wipLimit}">4</strong> tickets activos por dev.</p>
+                        </div>
+                    </li>
+                </ol>
+                <a th:href="@{/configuracion}" class="btn btn-secondary btn-block">Configurar regla de asignación</a>
+            </article>
+
+            <article class="card">
+                <div class="card-head">
+                    <div>
+                        <h2 class="card-title">Carga por desarrollador</h2>
+                        <p class="card-subtitle">Tickets activos frente al límite configurado.</p>
+                    </div>
+                </div>
+                <div class="workload-list compact">
+                    <div class="workload-item" th:each="dev : ${admin.devMetrics}">
+                        <span class="avatar avatar-sm" th:style="'background:' + ${dev.color}"
+                              th:text="${dev.initials}">CM</span>
+                        <div class="workload-main">
+                            <div class="workload-head">
+                                <strong th:text="${dev.displayName}">Carlos</strong>
+                                <span th:text="${dev.active} + ' / ' + ${wipLimit}">3 / 4</span>
+                            </div>
+                            <div class="progress">
+                                <div class="progress-fill" th:classappend="${dev.workloadPercent >= 100} ? ' is-danger' : (${dev.workloadPercent >= 80} ? ' is-warning' : '')"
+                                     th:style="'width:' + ${dev.workloadPercent} + '%'"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </article>
+        </div>
+    </th:block>
+
+    <th:block>
+        <section class="module-hero">
+            <span class="module-hero-icon"><svg class="icon"><use href="#i-settings"/></svg></span>
+            <div class="module-hero-body">
+                <span class="eyebrow eyebrow-light">Catálogo del sistema</span>
+                <h2>Módulos disponibles</h2>
+                <p>Administra los módulos desde los que se crean los tickets. La configuración de SLA y asignación está en su propia página.</p>
+            </div>
+            <div class="module-hero-side">
+                <span class="badge"><svg class="icon"><use href="#i-database"/></svg> PostgreSQL</span>
+                <span class="badge"><svg class="icon"><use href="#i-activity"/></svg> Cambios inmediatos</span>
+            </div>
+        </section>
+
+        <div class="catalog-layout">
+            <article class="card surface-card">
+                <div class="surface-head">
+                    <div class="surface-head-row">
+                        <span class="surface-icon tone-blue"><svg class="icon"><use href="#i-folder"/></svg></span>
+                        <div>
+                            <h2 class="card-title">Catálogo de proyectos</h2>
+                            <p class="card-subtitle">Módulos disponibles al crear tickets. Puedes activarlos o desactivarlos sin borrar su historial.</p>
+                        </div>
+                    </div>
+                    <span class="surface-count" th:text="${#lists.size(admin.projects)} + ' módulos'">4 módulos</span>
+                </div>
+                <div class="surface-body">
+                    <div class="catalog-list">
+                        <div class="catalog-item" th:each="project : ${admin.projects}">
+                            <span class="project-icon" th:style="'background:' + ${project.color} + '14;color:' + ${project.color}">
+                                <svg class="icon"><use th:attr="href='#i-' + ${project.icon}"/></svg>
+                            </span>
+                            <div class="catalog-body">
+                                <div>
+                                    <strong th:text="${project.name}">API Backend</strong>
+                                    <span class="badge badge-slate" th:text="${project.projectKey}">API</span>
+                                    <span class="badge badge-amber" th:unless="${project.active}">Inactivo</span>
+                                </div>
+                                <small th:text="${project.description}">Servicios REST y pagos.</small>
+                            </div>
+                            <div class="catalog-stats">
+                                <span><strong th:text="${project.openTickets}">6</strong> abiertos</span>
+                                <span><strong th:text="${project.totalTickets}">10</strong> total</span>
+                            </div>
+                            <form th:action="@{/admin/projects/{id}/toggle(id=${project.id})}" method="post">
+                                <button type="submit" class="btn btn-secondary btn-sm"
+                                        th:text="${project.active} ? 'Desactivar' : 'Activar'">Desactivar</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                <div class="surface-foot">
+                    <svg class="icon"><use href="#i-info"/></svg>
+                    Los módulos inactivos dejan de aparecer al crear tickets, pero conservan sus datos.
+                </div>
+            </article>
+
+            <div class="catalog-side">
+            <article class="card surface-card">
+                <div class="surface-head">
+                    <div class="surface-head-row">
+                        <span class="surface-icon tone-indigo"><svg class="icon"><use href="#i-plus"/></svg></span>
+                        <div>
+                            <h2 class="card-title">Agregar proyecto</h2>
+                            <p class="card-subtitle">Crea un nuevo módulo o servicio.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="surface-body">
+                <form th:action="@{/admin/projects}" method="post" class="stack-form">
+                    <div class="form-field">
+                        <label for="projectName">Nombre <span class="req">*</span></label>
+                        <input type="text" id="projectName" name="name" maxlength="80" required
+                               placeholder="Ej. Aplicación móvil"/>
+                    </div>
+                    <div class="form-grid two">
+                        <div class="form-field">
+                            <label for="projectKey">Clave <span class="req">*</span></label>
+                            <input type="text" id="projectKey" name="projectKey" maxlength="12" required
+                                   placeholder="MOBILE" style="text-transform:uppercase"/>
+                        </div>
+                        <div class="form-field">
+                            <label for="projectColor">Color</label>
+                            <input type="color" id="projectColor" name="color" value="#1D63ED"/>
+                        </div>
+                    </div>
+                    <div class="form-field">
+                        <label for="projectDescription">Descripción</label>
+                        <textarea id="projectDescription" name="description" rows="2" maxlength="250"
+                                  placeholder="Qué cubre este módulo."></textarea>
+                    </div>
+                    <div class="form-field">
+                        <label for="projectIcon">Icono</label>
+                        <select id="projectIcon" name="icon">
+                            <option value="folder">Carpeta</option>
+                            <option value="layout">Interfaz</option>
+                            <option value="server">Servidor</option>
+                            <option value="database">Base de datos</option>
+                            <option value="cloud">Infraestructura</option>
+                            <option value="terminal">Terminal</option>
+                            <option value="code">Código</option>
+                            <option value="shield">Seguridad</option>
+                            <option value="calendar">Sprint</option>
+                            <option value="trend-up">Mejoras</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">
+                        <svg class="icon"><use href="#i-plus"/></svg>
+                        Agregar al catálogo
+                    </button>
+                </form>
+                </div>
+            </article>
+
+            <article class="tips-card">
+                <h3><svg class="icon"><use href="#i-sparkles"/></svg> Recomendaciones</h3>
+                <ol class="rule-list">
+                    <li>
+                        <span class="rule-number">1</span>
+                        <div>
+                            <strong>Claves cortas y únicas</strong>
+                            <p>Usa 3–6 caracteres en mayúsculas (API, WEB, INFRA) para identificar los tickets rápido.</p>
+                        </div>
+                    </li>
+                    <li>
+                        <span class="rule-number">2</span>
+                        <div>
+                            <strong>Color consistente</strong>
+                            <p>El color define la identidad visual del módulo en tableros, filtros y reportes.</p>
+                        </div>
+                    </li>
+                    <li>
+                        <span class="rule-number">3</span>
+                        <div>
+                            <strong>Descripción accionable</strong>
+                            <p>Explica qué cubre el módulo para que el equipo sepa dónde reportar cada incidente.</p>
+                        </div>
+                    </li>
+                </ol>
+            </article>
+            </div>
+        </div>
+    </th:block>
+</div>
+</body>
+</html>

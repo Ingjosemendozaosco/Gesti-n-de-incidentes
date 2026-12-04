@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout('Mis tickets', 'mine', ~{::content})}">
+<body>
+<div th:fragment="content" class="tickets-page">
+    <section class="page-head">
+        <div>
+            <span class="eyebrow"><svg class="icon"><use href="#i-user"/></svg>Asignados a mí</span>
+            <h1>Mis tickets</h1>
+            <p>Incidentes donde tú eres el responsable.</p>
+        </div>
+        <div class="page-actions">
+            <button type="button" class="btn btn-ghost" id="exportTicketsCsv"
+                    th:if="${tickets != null and !tickets.isEmpty()}"
+                    title="Descargar mis tickets en CSV">
+                <svg class="icon"><use href="#i-download"/></svg>
+                Exportar CSV
+            </button>
+            <button type="button" class="btn btn-primary" data-open-ticket>
+                <svg class="icon"><use href="#i-plus"/></svg>
+                Nuevo ticket
+            </button>
+        </div>
+    </section>
+
+    <div th:replace="~{tickets/index :: results}"></div>
+</div>
+</body>
+</html>

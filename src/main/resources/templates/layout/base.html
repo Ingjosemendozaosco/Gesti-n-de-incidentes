@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" th:fragment="layout(title, active, content)">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <meta name="description" content="DEV DESK · Gestión de incidentes para equipos de desarrollo"/>
+    <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}"/>
+    <title th:text="${title} + ' · DEV DESK'">DEV DESK</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}"/>
+    <script th:src="@{/js/app.js}" defer></script>
+</head>
+<body th:attr="data-toast=${toast},data-toast-error=${toastError}">
+<div th:replace="~{fragments/icons :: sprite}"></div>
+<div class="app-shell">
+    <div class="sidebar-overlay" id="sidebarOverlay" data-sidebar-close></div>
+    <aside th:replace="~{fragments/sidebar :: sidebar(${active})}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/header :: header}"></header>
+        <main class="page" th:insert="${content}"></main>
+        <footer class="app-footer">
+            <span>DEV DESK · Gestión de incidentes para el equipo de desarrollo</span>
+            <span class="app-footer-right">
+                <span class="status-dot avail-available"></span>
+                Uso interno · DEV DESK
+            </span>
+        </footer>
+    </div>
+</div>
+<div class="mini-player" id="miniPlayer" th:if="${activeTimer != null}"
+     th:attr="data-timer-id=${activeTimer.id},data-start-millis=${activeTimer.startMillis},data-spent-minutes=${activeTimer.spentMinutes},data-spent-seconds=${activeTimer.spentSeconds}">
+    <span class="mini-player-pulse"><svg class="icon"><use href="#i-activity"/></svg></span>
+    <div class="mini-player-info">
+        <span class="mini-player-code" th:text="${activeTimer.code}">INC-106</span>
+        <strong class="mini-player-title" th:text="${activeTimer.title}">Botón de checkout no responde</strong>
+    </div>
+    <span class="mini-player-time" id="miniPlayerTime">0m</span>
+    <a th:href="@{/tickets/{id}(id=${activeTimer.id})}" class="mini-player-open" title="Abrir ticket">
+        <svg class="icon"><use href="#i-external"/></svg>
+    </a>
+    <form th:action="@{/tickets/{id}/time/stop(id=${activeTimer.id})}" method="post">
+        <button type="submit" class="mini-player-stop" title="Detener y guardar tiempo" aria-label="Detener cronómetro">
+            <svg class="icon"><use href="#i-check"/></svg>
+        </button>
+    </form>
+</div>
+<div th:replace="~{fragments/modals :: modals}"></div>
+</body>
+</html>

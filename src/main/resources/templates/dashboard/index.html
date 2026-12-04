@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout('Panel', 'dashboard', ~{::content})}">
+<body>
+<div th:fragment="content">
+    <section class="page-head">
+        <div>
+            <span class="eyebrow"><svg class="icon"><use href="#i-dashboard"/></svg>Panel principal</span>
+            <h1>Hola, <span th:text="${dashboard.greetingName}">Valentina</span> <span class="wave"><svg class="icon"><use href="#i-user-check"/></svg></span></h1>
+            <p th:text="${dashboard.todayLabel}">Miércoles, 18 de noviembre · Equipo de Desarrollo</p>
+        </div>
+        <div class="page-actions">
+            <a th:href="@{/tickets(view=kanban)}" class="btn btn-ghost">
+                <svg class="icon"><use href="#i-kanban"/></svg>
+                Ver tablero
+            </a>
+            <button type="button" class="btn btn-primary" data-open-ticket>
+                <svg class="icon"><use href="#i-plus"/></svg>
+                Nuevo ticket
+            </button>
+        </div>
+    </section>
+
+    <section class="top-grid">
+        <div class="card quick-actions-card">
+            <div class="card-head">
+                <div>
+                    <h2 class="card-title">Acciones rápidas</h2>
+                    <p class="card-subtitle">Lo que más usa el equipo al iniciar la jornada.</p>
+                </div>
+            </div>
+            <div class="quick-actions">
+                <button type="button" class="quick-action tone-blue" data-open-ticket>
+                    <span class="quick-icon"><svg class="icon"><use href="#i-plus"/></svg></span>
+                    <span>
+                        <strong>Nuevo ticket</strong>
+                        <small>Registrar un incidente</small>
+                    </span>
+                    <svg class="icon quick-arrow"><use href="#i-arrow-right"/></svg>
+                </button>
+                <a th:href="@{/tickets/mine}" class="quick-action tone-indigo">
+                    <span class="quick-icon"><svg class="icon"><use href="#i-user"/></svg></span>
+                    <span>
+                        <strong>Mis tickets</strong>
+                        <small th:text="${navMine} + ' abiertos asignados'">4 abiertos</small>
+                    </span>
+                    <svg class="icon quick-arrow"><use href="#i-arrow-right"/></svg>
+                </a>
+                <button type="button" class="quick-action tone-red" data-open-ticket data-priority="CRITICAL">
+                    <span class="quick-icon"><svg class="icon"><use href="#i-flame"/></svg></span>
+                    <span>
+                        <strong>Incidente crítico</strong>
+                        <small>Notificar al equipo ya</small>
+                    </span>
+                    <svg class="icon quick-arrow"><use href="#i-arrow-right"/></svg>
+                </button>
+                <a th:href="@{/wiki}" class="quick-action tone-green">
+                    <span class="quick-icon"><svg class="icon"><use href="#i-book"/></svg></span>
+                    <span>
+                        <strong>Base de conocimiento</strong>
+                        <small>Runbooks y post-mortems</small>
+                    </span>
+                    <svg class="icon quick-arrow"><use href="#i-arrow-right"/></svg>
+                </a>
+            </div>
+        </div>
+
+        <div class="card featured-card" th:if="${dashboard.featuredDev != null}">
+            <div class="featured-glow"></div>
+            <div class="featured-top">
+                <span class="eyebrow eyebrow-light">Dev destacado de la semana</span>
+                <span class="featured-star"><svg class="icon"><use href="#i-star"/></svg></span>
+            </div>
+            <div class="featured-dev">
+                <span class="avatar avatar-xl" th:style="'background:' + ${dashboard.featuredDev.color}"
+                      th:text="${dashboard.featuredDev.initials}">CM</span>
+                <div>
+                    <strong th:text="${dashboard.featuredDev.name}">Carlos Mendoza</strong>
+                    <span th:text="${dashboard.featuredDev.displayName} + ' · ' + ${dashboard.featuredDev.specialtyLabel}">
+                        Carlos · Backend
+                    </span>
+                </div>
+            </div>
+            <div class="featured-stats">
+                <div>
+                    <strong th:text="${dashboard.featuredDev.resolved}">18</strong>
+                    <span>resueltos esta semana</span>
+                </div>
+                <div>
+                    <strong th:text="${dashboard.featuredDev.activeTickets}">3</strong>
+                    <span>tickets activos</span>
+                </div>
+            </div>
+            <a th:href="@{/team}" class="featured-link">
+                Ver equipo completo
+                <svg class="icon"><use href="#i-arrow-right"/></svg>
+            </a>
+        </div>
+    </section>
+
+    <section class="kpi-grid">
+        <article class="card kpi-card" th:each="kpi : ${dashboard.kpis}" th:classappend="' tone-' + ${kpi.tone}">
+            <div class="kpi-top">
+                <span class="kpi-icon"><svg class="icon"><use th:attr="href='#i-' + ${kpi.icon}"/></svg></span>
+                <span class="trend" th:classappend="' trend-' + ${kpi.trendTone}" th:text="${kpi.trend}">+3 hoy</span>
+            </div>
+            <strong class="kpi-value" th:text="${kpi.value}">18</strong>
+            <span class="kpi-label" th:text="${kpi.label}">Tickets Abiertos</span>
+            <span class="kpi-subtitle" th:text="${kpi.subtitle}">Sin resolver en el equipo</span>
+        </article>
+    </section>
+
+    <section class="focus-grid">
+        <a th:href="@{/tickets(filter=breached)}" class="card focus-card focus-danger">
+            <span class="focus-icon"><svg class="icon"><use href="#i-alert"/></svg></span>
+            <span class="focus-body">
+                <span class="eyebrow">SLA vencidos</span>
+                <strong th:text="${dashboard.slaBreached + (dashboard.slaBreached == 1 ? ' ticket vencido' : ' tickets vencidos')}">1 ticket vencido</strong>
+                <small>Escalamiento inmediato · ver todos los vencidos</small>
+            </span>
+            <svg class="icon focus-arrow"><use href="#i-arrow-right"/></svg>
+        </a>
+        <a th:if="${dashboard.lastPausedTicketId != null}"
+           th:href="@{/tickets/{id}(id=${dashboard.lastPausedTicketId})}" class="card focus-card focus-indigo">
+            <span class="focus-icon"><svg class="icon"><use href="#i-play"/></svg></span>
+            <span class="focus-body">
+                <span class="eyebrow">Retomar último ticket pausado</span>
+                <strong>
+                    <span th:text="${dashboard.lastPausedTicketCode}">INC-106</span>
+                    · <span th:text="${dashboard.lastPausedTicketTitle}">Botón de checkout no responde</span>
+                </strong>
+                <small th:text="'Última sesión ' + ${dashboard.lastPausedTicketLabel}">Última sesión hace 24 min</small>
+            </span>
+            <svg class="icon focus-arrow"><use href="#i-arrow-right"/></svg>
+        </a>
+        <div th:unless="${dashboard.lastPausedTicketId != null}" class="card focus-card focus-muted">
+            <span class="focus-icon"><svg class="icon"><use href="#i-clock"/></svg></span>
+            <span class="focus-body">
+                <span class="eyebrow">Retomar último ticket pausado</span>
+                <strong>Sin sesiones pausadas</strong>
+                <small>Cuando detengas un cronómetro aparecerá aquí.</small>
+            </span>
+        </div>
+    </section>
+
+    <section class="focus-grid" aria-label="Atajos de trabajo">
+        <a th:href="@{/tickets/filters/review}" class="card focus-card focus-indigo">
+            <span class="focus-icon"><svg class="icon"><use href="#i-code"/></svg></span>
+            <span class="focus-body">
+                <span class="eyebrow">Pendientes de mi revisión</span>
+                <strong th:text="${navReview} + ' tickets en revisión'">0 tickets en revisión</strong>
+                <small>Code review y QA del equipo</small>
+            </span>
+            <svg class="icon focus-arrow"><use href="#i-arrow-right"/></svg>
+        </a>
+        <a th:href="@{/tickets/filters/due}" class="card focus-card focus-danger">
+            <span class="focus-icon"><svg class="icon"><use href="#i-clock"/></svg></span>
+            <span class="focus-body">
+                <span class="eyebrow">SLA en riesgo</span>
+                <strong th:text="${navDue} + ' por vencer en 24 h'">0 por vencer en 24 h</strong>
+                <small>Antes de que se venza el objetivo</small>
+            </span>
+            <svg class="icon focus-arrow"><use href="#i-arrow-right"/></svg>
+        </a>
+        <a th:href="@{/actividad}" class="card focus-card focus-indigo">
+            <span class="focus-icon"><svg class="icon"><use href="#i-activity"/></svg></span>
+            <span class="focus-body">
+                <span class="eyebrow">Última actividad</span>
+                <strong th:if="${dashboard.activities != null and !dashboard.activities.isEmpty()}"
+                        th:text="${dashboard.activities[0].actorName} + ' · ' + ${dashboard.activities[0].action}">Valentina · cambió el estado</strong>
+                <strong th:unless="${dashboard.activities != null and !dashboard.activities.isEmpty()}">Sin movimientos recientes</strong>
+                <small>Ver mi actividad y mi tiempo</small>
+            </span>
+            <svg class="icon focus-arrow"><use href="#i-arrow-right"/></svg>
+        </a>
+    </section>
+
+    <section class="monitor-grid">
+        <article class="card">
+            <div class="card-head">
+                <div>
+                    <h2 class="card-title">Actividad del equipo</h2>
+                    <p class="card-subtitle">Tickets resueltos por día (últimos 7 días).</p>
+                </div>
+                <span class="chip chip-green">
+                    <svg class="icon"><use href="#i-trend-up"/></svg>
+                    <span th:text="${dashboard.resolvedTrend}">↑ 12%</span>
+                </span>
+            </div>
+            <div class="chart-summary">
+                <div>
+                    <strong th:text="${dashboard.resolvedLast7Days}">24</strong>
+                    <span>resueltos en total</span>
+                </div>
+                <span class="chart-legend"><i class="legend-dot"></i> Resueltos</span>
+            </div>
+            <div class="bar-chart" role="img" aria-label="Tickets resueltos por día">
+                <div class="bar-column" th:each="bar : ${dashboard.dailyBars}"
+                     th:classappend="${bar.today} ? ' is-today'">
+                    <span class="bar-value" th:text="${bar.value}">4</span>
+                    <div class="bar-track">
+                        <div class="bar-fill" th:classappend="${bar.peak} ? ' is-peak'"
+                             th:style="'height:' + ${bar.percent} + '%'"></div>
+                    </div>
+                    <span class="bar-label" th:text="${bar.label}">Lun</span>
+                </div>
+            </div>
+        </article>
+
+        <article class="card">
+            <div class="card-head">
+                <div>
+                    <h2 class="card-title">Alertas de SLA</h2>
+                    <p class="card-subtitle">Prioriza antes de que venza el objetivo.</p>
+                </div>
+                <span class="badge badge-amber" th:text="${dashboard.slaSoon} + ' por vencer'">2 por vencer</span>
+            </div>
+            <div class="alert-list">
+                <a th:each="alert : ${dashboard.alerts}" th:href="@{${alert.link}}"
+                   class="alert-item" th:classappend="' tone-' + ${alert.tone}">
+                    <span class="alert-icon"><svg class="icon"><use th:attr="href='#i-' + ${alert.icon}"/></svg></span>
+                    <span class="alert-body">
+                        <strong th:text="${alert.title}">3 tickets críticos sin asignar</strong>
+                        <small th:text="${alert.subtitle}">Requiere atención inmediata</small>
+                    </span>
+                    <svg class="icon alert-arrow"><use href="#i-chevron-right"/></svg>
+                </a>
+            </div>
+            <div class="mini-stats">
+                <span>
+                    <strong th:text="${dashboard.criticalUnassigned}">3</strong>
+                    críticos sin asignar
+                </span>
+                <span>
+                    <strong th:text="${dashboard.reviewCount}">4</strong>
+                    en revisión QA
+                </span>
+            </div>
+        </article>
+
+        <article class="card calendar-card">
+            <div class="card-head">
+                <div>
+                    <h2 class="card-title">Calendario del sprint</h2>
+                    <p class="card-subtitle" th:text="${dashboard.calendar.sprintName}">Sprint 24 · Estabilidad</p>
+                </div>
+                <span class="chip chip-indigo" th:text="${dashboard.calendar.eventCount} + ' vencimientos'">8 vencimientos</span>
+            </div>
+            <div class="calendar-head">
+                <span th:text="${dashboard.calendar.monthLabel}">Noviembre 2026</span>
+                <span class="calendar-legend"><i class="legend-dot legend-dot-amber"></i> SLA</span>
+            </div>
+            <div class="calendar">
+                <div class="calendar-weekdays">
+                    <span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span>
+                </div>
+                <div class="calendar-week" th:each="week : ${dashboard.calendar.weeks}">
+                    <div class="calendar-day" th:each="day : ${week}"
+                         th:classappend="${day.day == 0} ? ' is-empty' : (${day.today} ? ' is-today' : (${day.events > 0} ? ' has-events' : (${day.weekend} ? ' is-weekend' : '')))"
+                         th:title="${day.eventLabel}">
+                        <span class="day-number" th:text="${day.day != 0} ? ${day.day} : ''">18</span>
+                        <span class="day-dots" th:if="${day.events > 0}">
+                            <i th:each="n : ${#numbers.sequence(1, day.events > 3 ? 3 : day.events)}"></i>
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </article>
+    </section>
+
+    <section class="bottom-grid">
+        <article class="card">
+            <div class="card-head">
+                <div>
+                    <h2 class="card-title">Carga de trabajo</h2>
+                    <p class="card-subtitle">Límite WIP: <span th:text="${wipLimit}">4</span> tickets activos por dev.</p>
+                </div>
+                <a th:href="@{/team}" class="link">Gestionar equipo</a>
+            </div>
+            <div class="workload-list">
+                <div class="workload-item" th:each="member : ${dashboard.workload}">
+                    <span class="avatar avatar-md" th:style="'background:' + ${member.color}"
+                          th:text="${member.initials}">VR</span>
+                    <div class="workload-main">
+                        <div class="workload-head">
+                            <div>
+                                <strong th:text="${member.name}">Valentina Ríos</strong>
+                                <span th:text="${member.displayName} + ' · ' + ${member.specialtyLabel}">Valentina · Frontend</span>
+                            </div>
+                            <span class="badge" th:classappend="${member.overLimit} ? ' badge-red' : ' badge-slate'"
+                                  th:text="${member.activeTickets} + ' activos'">4 activos</span>
+                        </div>
+                        <div class="progress">
+                            <div class="progress-fill" th:classappend="${member.overLimit} ? ' is-danger' : (${member.capacityPercent >= 80} ? ' is-warning' : '')"
+                                 th:style="'width:' + ${member.capacityPercent} + '%'"></div>
+                        </div>
+                        <div class="workload-foot">
+                            <span class="availability">
+                                <i class="status-dot" th:classappend="' avail-' + ${member.availabilityKey}"></i>
+                                <span th:text="${member.availabilityLabel}">Disponible</span>
+                            </span>
+                            <span th:text="${member.capacityPercent} + '% de capacidad'">100% de capacidad</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </article>
+
+        <article class="card summary-card">
+            <div class="card-head">
+                <div>
+                    <h2 class="card-title">Resumen ejecutivo</h2>
+                    <p class="card-subtitle">Salud operativa del equipo.</p>
+                </div>
+                <a th:href="@{/admin}" class="icon-btn" title="Ver reportes" th:if="${isAdmin}">
+                    <svg class="icon"><use href="#i-chart"/></svg>
+                </a>
+            </div>
+            <div class="summary-hero">
+                <span class="summary-label">MTTR promedio</span>
+                <strong th:text="${dashboard.summary.mttrLabel}">6h 20m</strong>
+                <span class="trend" th:classappend="' trend-' + ${dashboard.summary.mttrTrendTone}"
+                      th:text="${dashboard.summary.mttrTrend}">↓ 18% más rápido</span>
+            </div>
+            <div class="summary-grid">
+                <div class="summary-stat">
+                    <span>Tasa de cierre</span>
+                    <strong th:text="${dashboard.summary.closureRate} + '%'">64%</strong>
+                    <div class="progress"><div class="progress-fill is-green"
+                         th:style="'width:' + ${dashboard.summary.closureRate} + '%'"></div></div>
+                </div>
+                <div class="summary-stat">
+                    <span>Creados hoy</span>
+                    <strong th:text="${dashboard.summary.createdToday}">5</strong>
+                </div>
+                <div class="summary-stat">
+                    <span>Resueltos (7d)</span>
+                    <strong th:text="${dashboard.summary.resolvedWeek}">24</strong>
+                </div>
+                <div class="summary-stat">
+                    <span>Total resueltos</span>
+                    <strong th:text="${dashboard.summary.totalResolved}">128</strong>
+                </div>
+            </div>
+            <div class="summary-note">
+                <svg class="icon"><use href="#i-info"/></svg>
+                <p>Los indicadores se recalculan con cada cambio de estado en los tickets.</p>
+            </div>
+        </article>
+    </section>
+
+    <section class="card activity-card">
+        <div class="card-head">
+            <div>
+                <h2 class="card-title">Actividad reciente</h2>
+                <p class="card-subtitle">Últimos movimientos registrados en la auditoría.</p>
+            </div>
+            <a th:href="@{/tickets}" class="link">Ver todos los tickets</a>
+        </div>
+        <div class="activity-feed" th:if="${dashboard.activities != null and !dashboard.activities.isEmpty()}">
+            <div class="activity-item" th:each="activity : ${dashboard.activities}">
+                <span class="avatar avatar-sm" th:style="'background:' + ${activity.actorColor}"
+                      th:text="${activity.actorInitials}">VR</span>
+                <div class="activity-body">
+                    <p>
+                        <strong th:text="${activity.actorName}">Carlos Mendoza</strong>
+                        <span th:text="${activity.action}">cambió el estado a En revisión</span>
+                        <a th:if="${activity.ticketId != null}" th:href="@{/tickets/{id}(id=${activity.ticketId})}"
+                           class="ticket-code" th:text="${activity.ticketCode}">INC-102</a>
+                    </p>
+                    <span class="activity-detail" th:if="${activity.detail != null}" th:text="${activity.detail}">
+                        En desarrollo → En revisión
+                    </span>
+                </div>
+                <span class="activity-time" th:text="${activity.createdAtLabel}">hace 12 min</span>
+            </div>
+        </div>
+        <div class="empty-state compact" th:if="${dashboard.activities == null or dashboard.activities.isEmpty()}">
+            <p>Sin actividad registrada todavía.</p>
+        </div>
+    </section>
+</div>
+</body>
+</html>

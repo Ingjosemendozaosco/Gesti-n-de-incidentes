@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout('Base de conocimiento', 'wiki', ~{::content})}">
+<body>
+<div th:fragment="content" class="wiki-page">
+    <section class="page-head">
+        <div>
+            <span class="eyebrow"><svg class="icon"><use href="#i-book"/></svg>Equipo y soporte</span>
+            <h1>Base de conocimiento</h1>
+            <p>Runbooks operativos y post-mortems para resolver más rápido la próxima vez.</p>
+        </div>
+        <div class="page-actions">
+            <a th:href="@{/wiki/new}" class="btn btn-primary" th:if="${isAdmin}">
+                <svg class="icon"><use href="#i-plus"/></svg>
+                Nuevo artículo
+            </a>
+        </div>
+    </section>
+
+    <section class="wiki-hero">
+        <div class="wiki-hero-content">
+            <span class="eyebrow eyebrow-light">Conocimiento del equipo</span>
+            <h2>Documenta una vez, resuelve para siempre.</h2>
+            <p>Procedimientos de recuperación, análisis de causa raíz y decisiones técnicas del equipo, listos para consultarse cuando más se necesitan.</p>
+            <div class="wiki-search">
+                <svg class="icon"><use href="#i-search"/></svg>
+                <input type="search" id="wikiSearch" placeholder="Buscar en títulos, categorías y contenido..." aria-label="Buscar artículos"/>
+                <kbd>Ctrl K</kbd>
+            </div>
+        </div>
+        <div class="wiki-hero-stats">
+            <div>
+                <strong th:text="${wiki.runbookCount}">5</strong>
+                <span>runbooks</span>
+            </div>
+            <div>
+                <strong th:text="${wiki.postmortemCount}">3</strong>
+                <span>post-mortems</span>
+            </div>
+            <div>
+                <strong th:text="${wiki.linkedCount}">6</strong>
+                <span>vinculados a tickets</span>
+            </div>
+            <div>
+                <strong th:text="${wiki.totalViews}">1873</strong>
+                <span>lecturas</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="wiki-toolbar">
+        <div class="segmented" aria-label="Filtrar por tipo de artículo">
+            <button type="button" class="segment active" data-wiki-filter="all">Todos</button>
+            <button type="button" class="segment" data-wiki-filter="runbook">
+                <svg class="icon"><use href="#i-book"/></svg>
+                Runbooks
+            </button>
+            <button type="button" class="segment" data-wiki-filter="postmortem">
+                <svg class="icon"><use href="#i-shield"/></svg>
+                Post-mortems
+            </button>
+        </div>
+        <div class="filter-chips" th:if="${wiki.categories != null and !wiki.categories.isEmpty()}">
+            <button type="button" class="chip active" data-wiki-category="all">Todas</button>
+            <button type="button" class="chip" th:each="category : ${wiki.categories}"
+                    th:attr="data-wiki-category=${category.key}">
+                <span th:text="${category.key}">Pagos</span>
+                <span th:text="${category.value}">2</span>
+            </button>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" data-wiki-reset>
+            <svg class="icon"><use href="#i-refresh"/></svg>
+            Limpiar
+        </button>
+    </section>
+
+    <div class="wiki-layout">
+        <section class="wiki-grid" id="wikiGrid">
+            <article class="card wiki-card" th:each="article : ${wiki.all}"
+                     th:attr="data-wiki-type=${article.typeKey},data-wiki-category=${article.category},data-wiki-search=${article.title + ' ' + article.summary + ' ' + article.category}">
+                <div class="wiki-card-top">
+                    <span class="badge" th:classappend="${article.typeKey == 'runbook'} ? ' badge-blue' : ' badge-indigo'">
+                        <svg class="icon"><use th:attr="href='#i-' + ${article.typeIcon}"/></svg>
+                        <span th:text="${article.typeLabel}">Runbook</span>
+                    </span>
+                    <span class="badge badge-slate" th:text="${article.category}">Pagos</span>
+                </div>
+                <a th:href="@{/wiki/{slug}(slug=${article.slug})}" class="wiki-title" th:text="${article.title}">
+                    Recuperar el servicio de pagos caído
+                </a>
+                <p class="wiki-summary" th:text="${article.summary}">Procedimiento para diagnosticar y mitigar...</p>
+                <div class="wiki-tags">
+                    <a th:if="${article.linkedCode != null}" th:href="@{/tickets/{id}(id=${article.linkedId})}"
+                       class="linked-ticket">
+                        <svg class="icon"><use href="#i-link"/></svg>
+                        <span th:text="${article.linkedCode}">INC-102</span>
+                    </a>
+                    <span class="wiki-read">
+                        <svg class="icon" style="display:inline;width:12px;height:12px;vertical-align:-2px"><use href="#i-clock"/></svg>
+                        <span th:text="${article.readTime}">6 min de lectura</span>
+                    </span>
+                </div>
+                <div class="wiki-foot">
+                    <span class="wiki-author">
+                        <span class="avatar avatar-xs" th:style="'background:' + ${article.authorColor}"
+                              th:text="${article.authorInitials}">CM</span>
+                        <span th:text="${article.authorName}">Carlos Mendoza</span>
+                    </span>
+                    <span class="wiki-meta">
+                        <svg class="icon"><use href="#i-eye"/></svg>
+                        <span th:text="${article.views}">342</span>
+                        <span class="dot-sep"></span>
+                        <span th:text="${article.updatedLabel}">hace 2 h</span>
+                    </span>
+                </div>
+            </article>
+
+            <div class="card empty-state wiki-empty" id="wikiEmpty" hidden>
+                <span class="empty-icon"><svg class="icon"><use href="#i-search"/></svg></span>
+                <h3>Sin resultados</h3>
+                <p>Ajusta la búsqueda, el tipo de artículo o la categoría seleccionada.</p>
+                <button type="button" class="btn btn-ghost" data-wiki-reset>Limpiar filtros</button>
+            </div>
+        </section>
+
+        <aside class="wiki-aside">
+            <article class="card">
+                <div class="card-head">
+                    <div>
+                        <h2 class="card-title">Más leídos</h2>
+                        <p class="card-subtitle">Lo que el equipo consulta con más frecuencia.</p>
+                    </div>
+                    <svg class="icon" style="color:var(--slate-400)"><use href="#i-trend-up"/></svg>
+                </div>
+                <div class="popular-list">
+                    <a th:each="article, iter : ${wiki.popular}" th:href="@{/wiki/{slug}(slug=${article.slug})}"
+                       class="popular-item">
+                        <span class="popular-rank" th:text="${iter.count}">1</span>
+                        <div>
+                            <strong th:text="${article.title}">Recuperar el servicio de pagos caído</strong>
+                            <span>
+                                <svg class="icon"><use href="#i-eye"/></svg>
+                                <span th:text="${article.views}">342</span>
+                                <span class="dot-sep"></span>
+                                <span th:text="${article.typeLabel}">Runbook</span>
+                            </span>
+                        </div>
+                    </a>
+                </div>
+            </article>
+
+            <article class="card wiki-cta">
+                <span class="wiki-cta-icon"><svg class="icon"><use href="#i-sparkles"/></svg></span>
+                <h3>¿Resolviste algo nuevo?</h3>
+                <p>Convierte el hallazgo en un runbook y evita que el equipo vuelva a investigar lo mismo.</p>
+                <a th:href="@{/wiki/new}" class="btn btn-primary btn-block" th:if="${isAdmin}">
+                    <svg class="icon"><use href="#i-plus"/></svg>
+                    Crear artículo
+                </a>
+                <p class="wiki-cta-note" th:unless="${isAdmin}">
+                    <svg class="icon"><use href="#i-lock"/></svg>
+                    Solo el administrador puede publicar artículos.
+                </p>
+            </article>
+        </aside>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout('Configuración', 'configuracion', ~{::content})}">
+<body>
+<div th:fragment="content" class="config-page">
+    <section class="page-head">
+        <div>
+            <span class="eyebrow"><svg class="icon"><use href="#i-settings"/></svg>General</span>
+            <h1>Configuración</h1>
+            <p>Objetivos de SLA, reglas de asignación e identidad del equipo.</p>
+        </div>
+        <div class="page-actions">
+            <a th:href="@{/admin}" class="btn btn-ghost">
+                <svg class="icon"><use href="#i-chart"/></svg>
+                Ir a administración
+            </a>
+        </div>
+    </section>
+
+    <section class="config-hero">
+        <span class="config-hero-icon"><svg class="icon"><use href="#i-settings"/></svg></span>
+        <div class="config-hero-body">
+            <span class="eyebrow eyebrow-light">Reglas del sistema</span>
+            <h2>Configura cómo trabaja el equipo</h2>
+            <p>Los cambios se guardan en la configuración del sistema y aplican de inmediato a los tickets nuevos y recalculados.</p>
+        </div>
+        <div class="config-hero-side">
+            <span class="badge"><svg class="icon"><use href="#i-database"/></svg> PostgreSQL</span>
+            <span class="badge"><svg class="icon"><use href="#i-activity"/></svg> Cambios inmediatos</span>
+        </div>
+    </section>
+
+    <div class="config-layout">
+        <article class="card surface-card settings-panel">
+            <div class="surface-head">
+                <div class="surface-head-row">
+                    <span class="surface-icon tone-green"><svg class="icon"><use href="#i-target"/></svg></span>
+                    <div>
+                        <h2 class="card-title">Parámetros operativos</h2>
+                        <p class="card-subtitle">Revisa cada bloque antes de guardar.</p>
+                    </div>
+                </div>
+                <span class="surface-count"><svg class="icon"><use href="#i-check-circle"/></svg> Guardado en sistema</span>
+            </div>
+
+            <form th:action="@{/admin/settings}" method="post" th:object="${admin.settings}" class="settings-form">
+                <fieldset class="settings-section">
+                    <legend><span class="settings-step">01</span> Objetivos de SLA</legend>
+                    <p class="settings-help">Horas máximas para la primera respuesta y resolución según prioridad.</p>
+                    <div class="form-grid four">
+                        <div class="form-field">
+                            <label for="slaCritical">SLA crítica (h)</label>
+                            <input type="number" id="slaCritical" th:field="*{slaCritical}" min="1" max="720"/>
+                        </div>
+                        <div class="form-field">
+                            <label for="slaHigh">SLA alta (h)</label>
+                            <input type="number" id="slaHigh" th:field="*{slaHigh}" min="1" max="720"/>
+                        </div>
+                        <div class="form-field">
+                            <label for="slaMedium">SLA media (h)</label>
+                            <input type="number" id="slaMedium" th:field="*{slaMedium}" min="1" max="720"/>
+                        </div>
+                        <div class="form-field">
+                            <label for="slaLow">SLA baja (h)</label>
+                            <input type="number" id="slaLow" th:field="*{slaLow}" min="1" max="720"/>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="settings-section">
+                    <legend><span class="settings-step">02</span> Reglas de asignación</legend>
+                    <p class="settings-help">Define cómo se reparte un ticket que llega sin responsable.</p>
+                    <div class="form-grid three">
+                        <div class="form-field">
+                            <label for="autoAssignMode">Modo de auto-asignación</label>
+                            <select id="autoAssignMode" th:field="*{autoAssignMode}">
+                                <option value="SPECIALTY">Por especialidad y carga</option>
+                                <option value="BALANCED">Solo por menor carga</option>
+                                <option value="MANUAL">Manual (sin asignar)</option>
+                            </select>
+                        </div>
+                        <div class="form-field">
+                            <label for="wipLimit">Límite WIP por dev</label>
+                            <input type="number" id="wipLimit" th:field="*{wipLimit}" min="1" max="20"/>
+                        </div>
+                        <div class="form-field">
+                            <label for="sprintName">Sprint / guardia</label>
+                            <input type="text" id="sprintName" th:field="*{sprintName}" maxlength="80"/>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="settings-section">
+                    <legend><span class="settings-step">03</span> Identidad del equipo</legend>
+                    <p class="settings-help">Nombre que aparece en reportes y notificaciones.</p>
+                    <div class="form-grid two">
+                        <div class="form-field">
+                            <label for="teamName">Nombre del equipo</label>
+                            <input type="text" id="teamName" th:field="*{teamName}" maxlength="80"/>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <div class="form-actions">
+                    <span class="hint">Se guarda en la configuración del sistema (PostgreSQL) y aplica de inmediato.</span>
+                    <button type="submit" class="btn btn-primary">
+                        <svg class="icon"><use href="#i-check"/></svg>
+                        Guardar configuración
+                    </button>
+                </div>
+            </form>
+        </article>
+
+        <aside class="config-aside">
+            <article class="card config-summary">
+                <div class="card-head">
+                    <div>
+                        <h2 class="card-title">Valor actual</h2>
+                        <p class="card-subtitle">Referencia rápida antes de guardar.</p>
+                    </div>
+                </div>
+                <dl class="config-summary-list">
+                    <div><dt>Equipo</dt><dd th:text="${admin.settings.teamName}">Equipo de desarrollo</dd></div>
+                    <div><dt>Sprint</dt><dd th:text="${admin.settings.sprintName}">Sprint actual</dd></div>
+                    <div><dt>WIP por dev</dt><dd th:text="${admin.settings.wipLimit}">4</dd></div>
+                    <div><dt>Asignación</dt><dd th:text="${admin.settings.autoAssignMode}">SPECIALTY</dd></div>
+                    <div><dt>SLA crítica</dt><dd th:text="${admin.settings.slaCritical} + ' h'">4 h</dd></div>
+                    <div><dt>SLA alta</dt><dd th:text="${admin.settings.slaHigh} + ' h'">8 h</dd></div>
+                </dl>
+            </article>
+
+            <article class="tips-card">
+                <h3><svg class="icon"><use href="#i-sparkles"/></svg> Recomendaciones</h3>
+                <ol class="rule-list">
+                    <li>
+                        <span class="rule-number">1</span>
+                        <div>
+                            <strong>SLA realista</strong>
+                            <p>Ajusta los objetivos a la capacidad real del equipo para no generar falsas alertas.</p>
+                        </div>
+                    </li>
+                    <li>
+                        <span class="rule-number">2</span>
+                        <div>
+                            <strong>WIP controlado</strong>
+                            <p>Mantén el límite bajo para que el flujo de análisis, desarrollo y revisión no se bloquee.</p>
+                        </div>
+                    </li>
+                </ol>
+            </article>
+        </aside>
+    </div>
+</div>
+</body>
+</html>

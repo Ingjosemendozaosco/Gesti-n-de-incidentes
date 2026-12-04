@@ -1,0 +1,8 @@
+{
+  "provider": "CloudEdge",
+  "region": "us-east-1",
+  "status": "degraded",
+  "error_rate": 0.42,
+  "affected": ["static.acme.com", "cdn.shoply.io"],
+  "started_at": "2026-11-18T10:05:00Z"
+}

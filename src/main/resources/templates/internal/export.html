@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout('Exportar / respaldo', 'exportar', ~{::content})}">
+<body>
+<div th:fragment="content">
+    <section class="page-head">
+        <div>
+            <span class="eyebrow"><svg class="icon"><use href="#i-download"/></svg>General</span>
+            <h1>Exportar y respaldar</h1>
+            <p>Descarga una copia plana de los tickets para análisis o archivo. No modifica la base de datos.</p>
+        </div>
+        <div class="page-actions">
+            <a th:href="@{/admin}" class="btn btn-ghost">
+                <svg class="icon"><use href="#i-settings"/></svg>
+                Configuración
+            </a>
+        </div>
+    </section>
+
+    <section class="admin-kpi-grid">
+        <article class="card admin-kpi">
+            <span class="stat-icon tone-blue"><svg class="icon"><use href="#i-ticket"/></svg></span>
+            <div>
+                <span>Tickets totales</span>
+                <strong th:text="${ticketCount}">0</strong>
+                <small>incluidos en la descarga</small>
+            </div>
+        </article>
+        <article class="card admin-kpi">
+            <span class="stat-icon tone-indigo"><svg class="icon"><use href="#i-activity"/></svg></span>
+            <div>
+                <span>Abiertos</span>
+                <strong th:text="${openCount}">0</strong>
+                <small>sin resolver</small>
+            </div>
+        </article>
+        <article class="card admin-kpi">
+            <span class="stat-icon tone-green"><svg class="icon"><use href="#i-check-circle"/></svg></span>
+            <div>
+                <span>Resueltos</span>
+                <strong th:text="${resolvedCount}">0</strong>
+                <small>histórico completo</small>
+            </div>
+        </article>
+    </section>
+
+    <article class="card">
+        <div class="card-head">
+            <div>
+                <h2 class="card-title">Descarga CSV</h2>
+                <p class="card-subtitle">Codificación UTF-8, compatible con Excel y hojas de cálculo.</p>
+            </div>
+            <span class="badge badge-green"><svg class="icon"><use href="#i-shield-check"/></svg> Solo lectura</span>
+        </div>
+        <div class="catalog-list">
+            <div class="catalog-item">
+                <span class="project-icon tone-green"><svg class="icon"><use href="#i-download"/></svg></span>
+                <div class="catalog-body">
+                    <div>
+                        <strong>Todos los tickets</strong>
+                        <span class="badge badge-slate">CSV</span>
+                    </div>
+                    <small>Código, título, proyecto, tipo, prioridad, estado, responsable, SLA y actualización.</small>
+                </div>
+                <div class="catalog-stats">
+                    <span><strong th:text="${ticketCount}">0</strong> filas</span>
+                </div>
+                <a th:href="@{/exportar/tickets.csv}" class="btn btn-primary btn-sm">
+                    <svg class="icon"><use href="#i-download"/></svg>
+                    Descargar
+                </a>
+            </div>
+            <div class="catalog-item">
+                <span class="project-icon tone-blue"><svg class="icon"><use href="#i-filter"/></svg></span>
+                <div class="catalog-body">
+                    <div>
+                        <strong>Exportar un filtro concreto</strong>
+                        <span class="badge badge-amber">Desde el listado</span>
+                    </div>
+                    <small>Abre Incidentes, aplica los filtros que necesites y pulsa “Exportar CSV”.</small>
+                </div>
+                <div class="catalog-stats">
+                    <span><strong>Solo lectura</strong></span>
+                </div>
+                <a th:href="@{/tickets}" class="btn btn-secondary btn-sm">
+                    <svg class="icon"><use href="#i-ticket"/></svg>
+                    Ir a incidentes
+                </a>
+            </div>
+        </div>
+        <div class="surface-foot">
+            <svg class="icon"><use href="#i-info"/></svg>
+            Para un respaldo completo de PostgreSQL usa la herramienta de tu base de datos; esta pantalla solo exporta datos de tickets.
+        </div>
+    </article>
+</div>
+</body>
+</html>

@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(${article.title}, 'wiki', ~{::content})}">
+<body>
+<div th:fragment="content">
+    <nav class="breadcrumb" aria-label="Miga de pan">
+        <a th:href="@{/wiki}">Base de conocimiento</a>
+        <svg class="icon"><use href="#i-chevron-right"/></svg>
+        <span th:text="${article.category}">Pagos</span>
+        <svg class="icon"><use href="#i-chevron-right"/></svg>
+        <span class="current" th:text="${article.typeLabel}">Runbook</span>
+    </nav>
+
+    <section class="page-head wiki-detail-head">
+        <div class="detail-head-main">
+            <div class="detail-badges">
+                <span class="badge" th:classappend="${article.typeKey == 'runbook'} ? ' badge-blue' : ' badge-indigo'">
+                    <svg class="icon"><use th:attr="href='#i-' + ${article.typeIcon}"/></svg>
+                    <span th:text="${article.typeLabel}">Runbook</span>
+                </span>
+                <span class="badge badge-slate" th:text="${article.category}">Pagos</span>
+                <span class="badge badge-slate" th:if="${article.linkedTicketCode != null}">
+                    <svg class="icon"><use href="#i-link"/></svg>
+                    <span th:text="${article.linkedTicketCode}">INC-102</span>
+                </span>
+            </div>
+            <h1 th:text="${article.title}">Recuperar el servicio de pagos caído</h1>
+            <div class="detail-meta">
+                <span class="wiki-author">
+                    <span class="avatar avatar-xs" th:style="'background:' + ${article.authorColor}"
+                          th:text="${article.authorInitials}">CM</span>
+                    <strong th:text="${article.authorName}">Carlos Mendoza</strong>
+                </span>
+                <span class="dot-sep"></span>
+                <span th:text="'Actualizado ' + ${article.updatedLabel}">Actualizado hace 2 h</span>
+                <span class="dot-sep"></span>
+                <span th:text="${article.readTime}">6 min de lectura</span>
+                <span class="dot-sep"></span>
+                <span>
+                    <svg class="icon"><use href="#i-eye"/></svg>
+                    <span th:text="${article.views} + ' lecturas'">342 lecturas</span>
+                </span>
+            </div>
+        </div>
+        <div class="page-actions">
+            <button type="button" class="btn btn-ghost" data-copy
+                    th:attr="data-copy-value=@{/wiki/{slug}(slug=${article.slug})}">
+                <svg class="icon"><use href="#i-link"/></svg>
+                Copiar enlace
+            </button>
+            <a th:href="@{/wiki/new(linked=${article.linkedTicketId})}" class="btn btn-ghost" th:if="${isAdmin}">
+                <svg class="icon"><use href="#i-plus"/></svg>
+                Nuevo artículo
+            </a>
+        </div>
+    </section>
+
+    <div class="wiki-detail-grid">
+        <div class="wiki-detail-main">
+            <article class="card article-card">
+                <p class="article-summary" th:text="${article.summary}">Resumen del artículo.</p>
+                <div class="article-content" th:utext="${article.contentHtml}">
+                    Contenido
+                </div>
+                <div class="article-tags">
+                    <span class="tag"><span th:text="${'#' + article.category}">#Pagos</span></span>
+                    <span class="tag"><span th:text="${'#' + article.typeKey}">#runbook</span></span>
+                </div>
+            </article>
+
+            <article class="card linked-ticket-card" th:if="${article.linkedTicketId != null}">
+                <div class="linked-ticket-icon"><svg class="icon"><use href="#i-ticket"/></svg></div>
+                <div>
+                    <span class="eyebrow">Ticket vinculado</span>
+                    <h3>
+                        <a th:href="@{/tickets/{id}(id=${article.linkedTicketId})}">
+                            <span th:text="${article.linkedTicketCode}">INC-102</span>
+                            <span th:text="${article.linkedTicketTitle}">Timeout intermitente en API de pagos</span>
+                        </a>
+                    </h3>
+                    <span class="badge badge-slate" th:text="${article.linkedTicketStatus}">En desarrollo</span>
+                </div>
+                <a th:href="@{/tickets/{id}(id=${article.linkedTicketId})}" class="btn btn-secondary btn-sm">
+                    Abrir ticket
+                    <svg class="icon"><use href="#i-arrow-right"/></svg>
+                </a>
+            </article>
+
+            <article class="card" th:if="${article.related != null and !article.related.isEmpty()}">
+                <div class="card-head">
+                    <div>
+                        <h2 class="card-title">Artículos relacionados</h2>
+                        <p class="card-subtitle">Mismo módulo o tipo de documento.</p>
+                    </div>
+                </div>
+                <div class="related-grid">
+                    <a th:each="related : ${article.related}" th:href="@{/wiki/{slug}(slug=${related.slug})}"
+                       class="related-card">
+                        <span class="badge" th:classappend="${related.typeKey == 'runbook'} ? ' badge-blue' : ' badge-indigo'"
+                              th:text="${related.typeLabel}">Runbook</span>
+                        <strong th:text="${related.title}">Diagnóstico de errores 502</strong>
+                        <span th:text="${related.summary}">Checklist para identificar el origen.</span>
+                        <small>
+                            <span th:text="${related.readTime}">4 min</span>
+                            <span class="dot-sep"></span>
+                            <span th:text="${related.updatedLabel}">hace 1 d</span>
+                        </small>
+                    </a>
+                </div>
+            </article>
+        </div>
+
+        <aside class="wiki-detail-side">
+            <article class="card">
+                <div class="card-head">
+                    <h2 class="card-title">Sobre este artículo</h2>
+                </div>
+                <dl class="meta-list">
+                    <div>
+                        <dt>Tipo</dt>
+                        <dd th:text="${article.typeLabel}">Runbook</dd>
+                    </div>
+                    <div>
+                        <dt>Categoría</dt>
+                        <dd th:text="${article.category}">Pagos</dd>
+                    </div>
+                    <div>
+                        <dt>Creado</dt>
+                        <dd th:text="${article.createdAtLabel}">28 octubre 2026</dd>
+                    </div>
+                    <div>
+                        <dt>Última edición</dt>
+                        <dd th:text="${article.updatedLabel}">hace 2 h</dd>
+                    </div>
+                    <div>
+                        <dt>Lecturas</dt>
+                        <dd th:text="${article.views}">342</dd>
+                    </div>
+                </dl>
+            </article>
+
+            <article class="card author-card">
+                <div class="card-head">
+                    <h2 class="card-title">Autor</h2>
+                </div>
+                <div class="author-row">
+                    <span class="avatar avatar-lg" th:style="'background:' + ${article.authorColor}"
+                          th:text="${article.authorInitials}">CM</span>
+                    <div>
+                        <strong th:text="${article.authorName}">Carlos Mendoza</strong>
+                        <span th:text="${article.authorRole}">Backend</span>
+                    </div>
+                </div>
+                <a th:href="@{/team}" class="btn btn-ghost btn-block btn-sm">Ver equipo</a>
+            </article>
+
+            <article class="card wiki-cta">
+                <span class="wiki-cta-icon"><svg class="icon"><use href="#i-edit"/></svg></span>
+                <h3>Mantén este runbook vivo</h3>
+                <p>Si el procedimiento cambió, actualízalo para que la próxima guardia no improvise.</p>
+                <a th:href="@{/wiki/new}" class="btn btn-secondary btn-block" th:if="${isAdmin}">
+                    <svg class="icon"><use href="#i-plus"/></svg>
+                    Crear versión nueva
+                </a>
+                <p class="wiki-cta-note" th:unless="${isAdmin}">
+                    <svg class="icon"><use href="#i-lock"/></svg>
+                    Solo el administrador puede publicar artículos.
+                </p>
+            </article>
+        </aside>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout('Tickets', 'tickets', ~{::content})}">
+<body>
+<div th:fragment="content">
+    <section class="page-head">
+        <div>
+            <span class="eyebrow"><svg class="icon"><use href="#i-ticket"/></svg>Incidentes</span>
+            <h1 th:text="${filterLabel} ?: 'Todos los tickets'">Todos los tickets</h1>
+            <p>Gestiona, prioriza y da seguimiento a los incidentes del equipo.</p>
+        </div>
+        <div class="page-actions">
+            <div class="segmented">
+                <a th:href="@{/tickets(view='list',filter=${activeFilter},q=${query},project=${selectedProject},priority=${selectedPriority},assignee=${selectedAssignee},status=${selectedStatus})}"
+                   class="segment" th:classappend="${viewMode == 'list'} ? ' active'">
+                    <svg class="icon"><use href="#i-list"/></svg>
+                    Lista
+                </a>
+                <a th:href="@{/tickets(view='kanban',filter=${activeFilter},q=${query},project=${selectedProject},priority=${selectedPriority},assignee=${selectedAssignee},status=${selectedStatus})}"
+                   class="segment" th:classappend="${viewMode == 'kanban'} ? ' active'">
+                    <svg class="icon"><use href="#i-kanban"/></svg>
+                    Kanban
+                </a>
+            </div>
+            <button type="button" class="btn btn-ghost" id="exportTicketsCsv"
+                    th:if="${viewMode == 'list' and tickets != null and !tickets.isEmpty()}"
+                    title="Descargar los tickets filtrados en CSV">
+                <svg class="icon"><use href="#i-download"/></svg>
+                Exportar CSV
+            </button>
+            <button type="button" class="btn btn-primary" data-open-ticket>
+                <svg class="icon"><use href="#i-plus"/></svg>
+                Nuevo ticket
+            </button>
+        </div>
+    </section>
+
+    <div class="filter-card card">
+        <form th:action="@{/tickets}" method="get" class="filter-form">
+            <input type="hidden" name="view" th:value="${viewMode}"/>
+            <input type="hidden" name="filter" th:value="${activeFilter}"/>
+            <div class="search-input">
+                <svg class="icon"><use href="#i-search"/></svg>
+                <input type="search" name="q" th:value="${query}" placeholder="Buscar por código, título, cliente o etiqueta..."/>
+            </div>
+            <select name="project" class="form-select" aria-label="Proyecto">
+                <option value="">Todos los proyectos</option>
+                <option th:each="p : ${allProjects}" th:value="${p.id}" th:text="${p.name}"
+                        th:selected="${selectedProject != null and selectedProject == p.id}">API Backend</option>
+            </select>
+            <select name="priority" class="form-select" aria-label="Prioridad">
+                <option value="">Todas las prioridades</option>
+                <option th:each="p : ${priorities}" th:value="${p}" th:text="${p.label}"
+                        th:selected="${selectedPriority != null and selectedPriority == p}">Alta</option>
+            </select>
+            <select name="assignee" class="form-select" aria-label="Asignado">
+                <option value="">Cualquier responsable</option>
+                <option value="0" th:selected="${selectedAssignee != null and selectedAssignee == 0}">Sin asignar</option>
+                <option th:each="u : ${allUsers}" th:value="${u.id}" th:text="${u.name} + ' · ' + ${u.specialtyLabel}"
+                        th:selected="${selectedAssignee != null and selectedAssignee == u.id}">Carlos Mendoza · Backend</option>
+            </select>
+            <select name="status" class="form-select" aria-label="Estado">
+                <option value="">Todos los estados</option>
+                <option th:each="s : ${statuses}" th:value="${s}" th:text="${s.shortLabel}"
+                        th:selected="${selectedStatus != null and selectedStatus == s}">En revisión</option>
+            </select>
+            <button type="submit" class="btn btn-secondary">
+                <svg class="icon"><use href="#i-filter"/></svg>
+                Filtrar
+            </button>
+            <a th:if="${hasFilters}" th:href="@{/tickets(view=${viewMode})}" class="btn btn-ghost" title="Limpiar filtros">
+                <svg class="icon"><use href="#i-x"/></svg>
+            </a>
+        </form>
+
+        <div class="filter-chips">
+            <a th:href="@{/tickets(filter='all',view=${viewMode},q=${query},project=${selectedProject},priority=${selectedPriority},assignee=${selectedAssignee},status=${selectedStatus})}"
+               class="chip" th:classappend="${activeFilter == 'all'} ? ' active'">
+                Todos <span th:text="${navAll}">28</span>
+            </a>
+            <a th:href="@{/tickets/mine}" class="chip">
+                Mis tickets <span th:text="${navMine}">4</span>
+            </a>
+            <a th:href="@{/tickets(filter='created',view=${viewMode},q=${query},project=${selectedProject},priority=${selectedPriority},assignee=${selectedAssignee},status=${selectedStatus})}"
+               class="chip" th:classappend="${activeFilter == 'created'} ? ' active'">
+                Creados por mí <span th:text="${navCreated}">7</span>
+            </a>
+            <a th:href="@{/tickets(filter='unassigned',view=${viewMode},q=${query},project=${selectedProject},priority=${selectedPriority},assignee=${selectedAssignee},status=${selectedStatus})}"
+               class="chip" th:classappend="${activeFilter == 'unassigned'} ? ' active'">
+                Sin asignar <span th:text="${navUnassigned}">5</span>
+            </a>
+            <a th:href="@{/tickets/urgent}" class="chip chip-danger">
+                Urgentes <span th:text="${navUrgent}">7</span>
+            </a>
+            <a th:href="@{/tickets/filters/blocked}" class="chip chip-warning"
+               th:classappend="${activeFilter == 'blocked'} ? ' active'">
+                Bloqueados <span th:text="${navBlocked}">1</span>
+            </a>
+            <a th:href="@{/tickets/filters/resolved}" class="chip"
+               th:classappend="${activeFilter == 'resolved'} ? ' active'">
+                Resueltos <span th:text="${navResolved}">0</span>
+            </a>
+            <span class="chip-count" th:text="${#lists.size(tickets)} + ' resultados'">28 resultados</span>
+        </div>
+
+        <div class="filter-chips sub-chips">
+            <span class="sub-chips-label">Vista operativa</span>
+            <a th:href="@{/tickets(filter='due',view=${viewMode},q=${query},project=${selectedProject},priority=${selectedPriority},assignee=${selectedAssignee},status=${selectedStatus})}"
+               class="chip chip-amber" th:classappend="${activeFilter == 'due'} ? ' active'">
+                <svg class="icon"><use href="#i-clock"/></svg>
+                Por vencer <span th:text="${navDue}">2</span>
+            </a>
+            <a th:href="@{/tickets(filter='breached',view=${viewMode},q=${query},project=${selectedProject},priority=${selectedPriority},assignee=${selectedAssignee},status=${selectedStatus})}"
+               class="chip chip-danger" th:classappend="${activeFilter == 'breached'} ? ' active'">
+                <svg class="icon"><use href="#i-alert"/></svg>
+                Vencidos <span th:text="${navBreached}">1</span>
+            </a>
+            <a th:href="@{/tickets(filter='review',view=${viewMode},q=${query},project=${selectedProject},priority=${selectedPriority},assignee=${selectedAssignee},status=${selectedStatus})}"
+               class="chip chip-indigo" th:classappend="${activeFilter == 'review'} ? ' active'">
+                <svg class="icon"><use href="#i-code"/></svg>
+                Code Review <span th:text="${navReview}">3</span>
+            </a>
+            <a th:href="@{/tickets(filter='qa',view=${viewMode},q=${query},project=${selectedProject},priority=${selectedPriority},assignee=${selectedAssignee},status=${selectedStatus})}"
+               class="chip chip-indigo" th:classappend="${activeFilter == 'qa'} ? ' active'">
+                <svg class="icon"><use href="#i-shield"/></svg>
+                QA
+            </a>
+        </div>
+    </div>
+
+    <th:block th:fragment="results">
+    <div id="commandContext" hidden
+         th:attr="data-page='tickets',data-filter=${activeFilter},data-current-user-id=${currentUser.id}"></div>
+
+    <div class="bulk-bar" id="bulkBar" hidden>
+        <span class="bulk-count"><svg class="icon"><use href="#i-check"/></svg>
+            <strong id="bulkCount">0</strong> seleccionados</span>
+        <select id="bulkAssignee" class="form-select" aria-label="Asignar en lote">
+            <option value="">No cambiar responsable</option>
+            <option value="0">Quitar asignatario</option>
+            <option th:each="u : ${allUsers}" th:value="${u.id}" th:text="${u.name} + ' · ' + ${u.specialtyLabel}">Carlos Mendoza · Backend</option>
+        </select>
+        <input type="text" id="bulkTags" class="form-input" maxlength="240" placeholder="Añadir etiquetas (api, qa)"/>
+        <button type="button" class="btn btn-primary btn-sm" id="bulkApply">
+            <svg class="icon"><use href="#i-check"/></svg>
+            Aplicar a seleccionados
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm" id="bulkClear">Limpiar selección</button>
+    </div>
+
+    <th:block th:if="${viewMode == 'list'}">
+        <div class="card table-card" th:if="${tickets != null and !tickets.isEmpty()}">
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th class="cell-check">
+                            <input type="checkbox" id="selectAllTickets" aria-label="Seleccionar todos los tickets"/>
+                        </th>
+                        <th>Ticket</th>
+                        <th>Proyecto</th>
+                        <th>Prioridad</th>
+                        <th>Estado</th>
+                        <th>Responsable</th>
+                        <th>SLA</th>
+                        <th>Sesión</th>
+                        <th>Actualizado</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="ticket : ${tickets}" class="row-link">
+                        <td class="cell-check">
+                            <input type="checkbox" class="ticket-check" th:value="${ticket.id}"
+                                   th:disabled="${!ticket.canEdit}"
+                                   th:attr="data-code=${ticket.code},title=${ticket.canEdit ? 'Seleccionar ticket' : 'Solo el responsable puede modificar este ticket'}"
+                                   aria-label="Seleccionar ticket"/>
+                        </td>
+                        <td class="cell-ticket">
+                            <div class="ticket-title-row">
+                                <span class="type-icon" th:classappend="' tone-' + ${ticket.typeKey}">
+                                    <svg class="icon"><use th:attr="href='#i-' + ${ticket.typeIcon}"/></svg>
+                                </span>
+                                <div class="ticket-main">
+                                    <a th:href="@{/tickets/{id}(id=${ticket.id})}" class="ticket-link">
+                                        <span class="ticket-code" th:text="${ticket.code}">INC-102</span>
+                                        <span class="ticket-title" th:text="${ticket.title}">Timeout intermitente</span>
+                                    </a>
+                                    <div class="ticket-meta">
+                                        <span th:text="${ticket.typeLabel}">Bug</span>
+                                        <span class="dot-sep"></span>
+                                        <span th:if="${ticket.client != null}" th:text="${ticket.client}">FinPay</span>
+                                        <span class="dot-sep" th:if="${ticket.client != null}"></span>
+                                        <span class="comment-count">
+                                            <svg class="icon"><use href="#i-message"/></svg>
+                                            <span th:text="${ticket.commentCount}">2</span>
+                                        </span>
+                                        <a th:if="${ticket.repositoryUrl != null and !#strings.isEmpty(ticket.repositoryUrl)}"
+                                           th:href="${ticket.repositoryUrl}" target="_blank" rel="noopener"
+                                           class="ticket-github-link" title="Abrir repositorio en GitHub">
+                                            <svg class="icon"><use href="#i-github"/></svg>
+                                            <span>Código</span>
+                                        </a>
+                                        <button type="button" class="claim-btn"
+                                                th:if="${!ticket.assigned and ticket.canEdit}"
+                                                data-claim-ticket
+                                                th:attr="data-claim-id=${ticket.id},data-claim-code=${ticket.code}"
+                                                title="Asignarme este ticket">
+                                            <svg class="icon"><use href="#i-user"/></svg>
+                                            Tomar
+                                        </button>
+                                        <span class="tag" th:each="tag : ${ticket.tags}"
+                                              th:style="'color:' + ${tag.color} + ';background:' + ${tag.color} + '14'"
+                                              th:text="${tag.display}">#api</span>
+                                    </div>
+                                </div>
+                                <button type="button" class="icon-btn icon-btn-xs preview-btn"
+                                        data-preview-ticket
+                                        th:attr="data-preview-id=${ticket.id},data-preview-code=${ticket.code}"
+                                        title="Vista rápida del ticket" aria-label="Vista rápida">
+                                    <svg class="icon"><use href="#i-eye"/></svg>
+                                </button>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="project-pill">
+                                <i class="project-dot" th:style="'background:' + ${ticket.projectColor}"></i>
+                                <span th:text="${ticket.projectName}">API Backend</span>
+                            </span>
+                        </td>
+                        <td>
+                            <span class="priority" th:classappend="' priority-' + ${ticket.priorityKey}">
+                                <i></i><span th:text="${ticket.priorityLabel}">Crítica</span>
+                            </span>
+                        </td>
+                        <td>
+                            <span class="status-pill" th:classappend="' status-' + ${ticket.statusKey}"
+                                  th:text="${ticket.statusLabel}">En desarrollo</span>
+                            <span class="blocked-flag" th:if="${ticket.blocked}" title="Bloqueado">
+                                <svg class="icon"><use href="#i-alert"/></svg>
+                            </span>
+                        </td>
+                        <td>
+                            <span class="assignee" th:if="${ticket.assigned}">
+                                <span class="avatar avatar-xs" th:style="'background:' + ${ticket.assigneeColor}"
+                                      th:text="${ticket.assigneeInitials}">CM</span>
+                                <span th:text="${ticket.assigneeName}">Carlos Mendoza</span>
+                            </span>
+                            <span class="unassigned" th:unless="${ticket.assigned}">
+                                <svg class="icon"><use href="#i-user"/></svg>
+                                Sin asignar
+                            </span>
+                        </td>
+                        <td>
+                            <span class="sla" th:classappend="' sla-' + ${ticket.slaState}"
+                                  th:attr="data-sla-due=${ticket.dueAtMillis}">
+                                <svg class="icon"><use href="#i-clock"/></svg>
+                                <span th:text="${ticket.dueLabel}">4h restantes</span>
+                            </span>
+                        </td>
+                        <td class="cell-session">
+                            <form th:if="${ticket.canStartTimer}"
+                                  th:action="@{/tickets/{id}/time/start(id=${ticket.id})}" method="post"
+                                  class="timer-form">
+                                <button type="submit" class="timer-btn start" title="Iniciar sesión de trabajo">
+                                    <svg class="icon"><use href="#i-play"/></svg>
+                                    Iniciar
+                                </button>
+                            </form>
+                            <form th:if="${ticket.canStopTimer}"
+                                  th:action="@{/tickets/{id}/time/stop(id=${ticket.id})}" method="post"
+                                  class="timer-form">
+                                <button type="submit" class="timer-btn stop" title="Detener sesión de trabajo">
+                                    <svg class="icon"><use href="#i-check"/></svg>
+                                    Detener
+                                </button>
+                            </form>
+                            <span th:if="${ticket.timeTrackingActive and !ticket.canStopTimer}"
+                                  class="timer-running"
+                                  th:title="${'La sesión la inició ' + (ticket.timeTrackingByName != null ? ticket.timeTrackingByName : 'otro usuario')}"
+                                  th:text="'En curso'">En curso</span>
+                            <span th:unless="${ticket.timeTrackingActive or ticket.canStartTimer}"
+                                  class="timer-locked">—</span>
+                        </td>
+                        <td class="cell-muted" th:text="${ticket.updatedLabel}">hace 12 min</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card empty-state" th:if="${tickets == null or tickets.isEmpty()}">
+            <span class="empty-icon"><svg class="icon"><use href="#i-inbox"/></svg></span>
+            <h3>No encontramos tickets</h3>
+            <p th:if="${hasFilters}">Prueba con otros filtros o limpia la búsqueda para ver todos los incidentes.</p>
+            <p th:unless="${hasFilters}">Todavía no hay tickets registrados. Crea el primero para empezar.</p>
+            <div class="empty-actions">
+                <a th:href="@{/tickets(filter='unassigned',view=${viewMode})}" class="btn btn-secondary"
+                   th:if="${activeFilter == 'mine'}">
+                    <svg class="icon"><use href="#i-users"/></svg>
+                    Ver disponibles
+                </a>
+                <a th:href="@{/tickets}" class="btn btn-ghost" th:if="${hasFilters}">
+                    <svg class="icon"><use href="#i-refresh"/></svg>
+                    Limpiar filtros
+                </a>
+                <button type="button" class="btn btn-primary" data-open-ticket>Crear ticket</button>
+            </div>
+        </div>
+    </th:block>
+
+    <th:block th:if="${viewMode == 'kanban'}">
+        <div class="kanban-board">
+            <section class="kanban-column" th:each="column : ${columns}"
+                     th:attr="data-status=${column.statusKey}">
+                <header class="kanban-head">
+                    <div class="kanban-title" th:classappend="' status-' + ${column.statusKey}">
+                        <span class="status-dot-solid"></span>
+                        <strong th:text="${column.label}">En Desarrollo / Fix</strong>
+                        <span class="kanban-count" th:text="${column.count}">4</span>
+                    </div>
+                    <span class="kanban-hint" th:if="${column.statusKey == 'development'}"
+                          th:text="'WIP ' + ${wipLimit}">WIP 4</span>
+                </header>
+                <div class="kanban-dropzone" data-dropzone>
+                    <article class="kanban-card" th:each="ticket : ${column.tickets}"
+                             draggable="true" th:attr="data-ticket-id=${ticket.id},data-ticket-code=${ticket.code},data-status=${ticket.statusKey}">
+                        <form th:if="${ticket.canStartTimer}"
+                              th:action="@{/tickets/{id}/time/start(id=${ticket.id})}" method="post"
+                              class="kanban-timer-form">
+                            <button type="submit" class="kanban-timer-btn start" title="Iniciar sesión de trabajo">
+                                <svg class="icon"><use href="#i-play"/></svg>
+                                Iniciar
+                            </button>
+                        </form>
+                        <form th:if="${ticket.canStopTimer}"
+                              th:action="@{/tickets/{id}/time/stop(id=${ticket.id})}" method="post"
+                              class="kanban-timer-form">
+                            <button type="submit" class="kanban-timer-btn stop" title="Detener sesión de trabajo">
+                                <svg class="icon"><use href="#i-check"/></svg>
+                                Detener
+                            </button>
+                        </form>
+                        <span th:if="${ticket.timeTrackingActive}" class="kanban-timer-indicator"
+                              th:title="${'Cronómetro en marcha' + (ticket.timeTrackingByName != null ? ' por ' + ticket.timeTrackingByName : '')}">
+                            <svg class="icon"><use href="#i-activity"/></svg>
+                        </span>
+                        <div class="kanban-card-top">
+                            <a th:if="${ticket.repositoryUrl != null and !#strings.isEmpty(ticket.repositoryUrl)}"
+                               th:href="${ticket.repositoryUrl}" target="_blank" rel="noopener"
+                               class="ticket-github-link" title="Abrir repositorio en GitHub">
+                                <svg class="icon"><use href="#i-github"/></svg>
+                            </a>
+                            <input type="checkbox" class="ticket-check kanban-check" th:value="${ticket.id}"
+                                   th:disabled="${!ticket.canEdit}"
+                                   th:attr="data-code=${ticket.code},title=${ticket.canEdit ? 'Seleccionar ticket' : 'Solo el responsable puede modificar este ticket'}"
+                                   aria-label="Seleccionar ticket"/>
+                            <a th:href="@{/tickets/{id}(id=${ticket.id})}" class="ticket-code"
+                               th:text="${ticket.code}">INC-102</a>
+                            <span class="priority" th:classappend="' priority-' + ${ticket.priorityKey}">
+                                <i></i><span th:text="${ticket.priorityLabel}">Crítica</span>
+                            </span>
+                            <button type="button" class="icon-btn icon-btn-xs preview-btn" data-preview-ticket
+                                    th:attr="data-preview-id=${ticket.id},data-preview-code=${ticket.code}"
+                                    title="Vista rápida del ticket" aria-label="Vista rápida">
+                                <svg class="icon"><use href="#i-eye"/></svg>
+                            </button>
+                        </div>
+                        <a th:href="@{/tickets/{id}(id=${ticket.id})}" class="kanban-title-link"
+                           th:text="${ticket.title}">Timeout intermitente en API de pagos</a>
+                        <div class="kanban-tags">
+                            <span class="tag" th:each="tag : ${ticket.tags}"
+                                  th:style="'color:' + ${tag.color} + ';background:' + ${tag.color} + '14'"
+                                  th:text="${tag.display}">#api</span>
+                        </div>
+                        <div class="kanban-dod" th:title="'Definition of Done: ' + ${ticket.dodDone} + '/3'">
+                            <div class="kanban-dod-bar">
+                                <span th:style="'width:' + ${ticket.dodPercent} + '%'"></span>
+                            </div>
+                            <small>DoD <span th:text="${ticket.dodDone}">0</span>/3</small>
+                        </div>
+                        <div class="kanban-card-foot">
+                            <span class="project-pill small">
+                                <i class="project-dot" th:style="'background:' + ${ticket.projectColor}"></i>
+                                <span th:text="${ticket.projectName}">API Backend</span>
+                            </span>
+                            <span class="avatar avatar-xs" th:if="${ticket.assigned}"
+                                  th:style="'background:' + ${ticket.assigneeColor}"
+                                  th:attr="title=${ticket.assigneeName}"
+                                  th:text="${ticket.assigneeInitials}">CM</span>
+                            <span class="avatar avatar-xs avatar-empty" th:unless="${ticket.assigned}" title="Sin asignar">?</span>
+                        </div>
+                        <div class="kanban-card-meta">
+                            <span class="sla small" th:classappend="' sla-' + ${ticket.slaState}"
+                                     th:attr="data-sla-due=${ticket.dueAtMillis}">
+                                <svg class="icon"><use href="#i-clock"/></svg>
+                                <span th:text="${ticket.dueLabel}">4h restantes</span>
+                            </span>
+                            <span class="comment-count">
+                                <svg class="icon"><use href="#i-message"/></svg>
+                                <span th:text="${ticket.commentCount}">2</span>
+                            </span>
+                            <span class="blocked-flag" th:if="${ticket.blocked}">
+                                <svg class="icon"><use href="#i-alert"/></svg>
+                            </span>
+                        </div>
+                    </article>
+                    <div class="kanban-empty" th:if="${column.count == 0}">
+                        Arrastra un ticket aquí
+                    </div>
+                </div>
+            </section>
+        </div>
+        <p class="kanban-note">
+            <svg class="icon"><use href="#i-info"/></svg>
+            Arrastra las tarjetas entre columnas para actualizar el estado. El cambio queda registrado en la auditoría.
+        </p>
+    </th:block>
+
+    <div class="drawer-backdrop" id="ticketDrawer" hidden>
+        <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+            <header class="drawer-head">
+                <div>
+                    <span class="eyebrow">Vista rápida</span>
+                    <h2 id="drawerTitle">Ticket</h2>
+                </div>
+                <button type="button" class="icon-btn" data-drawer-close aria-label="Cerrar vista rápida">
+                    <svg class="icon"><use href="#i-x"/></svg>
+                </button>
+            </header>
+            <div class="drawer-body" id="drawerBody">
+                <div class="drawer-loading">Cargando ticket…</div>
+            </div>
+            <footer class="drawer-foot">
+                <button type="button" class="btn btn-success btn-sm" id="drawerStart" hidden>
+                    <svg class="icon"><use href="#i-play"/></svg>
+                    Iniciar cronómetro
+                </button>
+                <button type="button" class="btn btn-primary btn-sm" id="drawerStop" hidden>
+                    <svg class="icon"><use href="#i-check"/></svg>
+                    Detener cronómetro
+                </button>
+                <a id="drawerGithub" href="#" target="_blank" rel="noopener" class="btn btn-github btn-sm" hidden>
+                    <svg class="icon"><use href="#i-github"/></svg>
+                    Ver repositorio
+                    <svg class="icon"><use href="#i-external"/></svg>
+                </a>
+                <a id="drawerOpen" href="/tickets" class="btn btn-primary btn-sm">
+                    <svg class="icon"><use href="#i-arrow-right"/></svg>
+                    Abrir ticket completo
+                </a>
+            </footer>
+        </aside>
+    </div>
+    </th:block>
+</div>
+</body>
+</html>

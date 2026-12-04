@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout('Equipo', 'team', ~{::content})}">
+<body>
+<div th:fragment="content" class="team-page">
+    <section class="page-head">
+        <div>
+            <span class="eyebrow"><svg class="icon"><use href="#i-users"/></svg>Equipo y soporte</span>
+            <h1>Equipo de desarrollo</h1>
+            <p th:text="${teamSize} + ' personas · equipos asignados por administración, carga y disponibilidad calculados automáticamente.'">Equipo de desarrollo</p>
+        </div>
+        <div class="page-actions">
+            <a th:href="@{/admin}" class="btn btn-ghost" th:if="${isAdmin}">
+                <svg class="icon"><use href="#i-settings"/></svg>
+                Administrar equipo
+            </a>
+            <button type="button" class="btn btn-primary" data-open-ticket>
+                <svg class="icon"><use href="#i-plus"/></svg>
+                Asignar ticket
+            </button>
+        </div>
+    </section>
+
+    <section class="stat-strip">
+        <div class="stat-tile">
+            <span class="stat-icon tone-blue"><svg class="icon"><use href="#i-users"/></svg></span>
+            <div>
+                <strong th:text="${teamSize}">4</strong>
+                <span>desarrolladores</span>
+            </div>
+        </div>
+        <div class="stat-tile">
+            <span class="stat-icon tone-green"><svg class="icon"><use href="#i-check-circle"/></svg></span>
+            <div>
+                <strong th:text="${availableCount}">2</strong>
+                <span>disponibles ahora</span>
+            </div>
+        </div>
+        <div class="stat-tile">
+            <span class="stat-icon tone-amber"><svg class="icon"><use href="#i-loader"/></svg></span>
+            <div>
+                <strong th:text="${totalActive}">14</strong>
+                <span>tickets activos</span>
+            </div>
+        </div>
+        <div class="stat-tile">
+            <span class="stat-icon tone-indigo"><svg class="icon"><use href="#i-chart"/></svg></span>
+            <div>
+                <strong th:text="${totalResolved}">10</strong>
+                <span>resueltos históricos</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="availability-legend">
+        <span><i class="status-dot avail-available"></i><strong>Disponible</strong> · sin tickets activos
+            (<span th:text="${availableCount}">0</span>)</span>
+        <span><i class="status-dot avail-working"></i><strong>Resolviendo</strong> · trabajando en uno o más tickets
+            (<span th:text="${workingCount}">0</span>)</span>
+        <span><i class="status-dot avail-busy"></i><strong>Ocupado</strong> · documentando o revisando tickets
+            (<span th:text="${busyCount}">0</span>)</span>
+        <span><i class="status-dot avail-offline"></i><strong>Desconectado</strong> · sin sesión iniciada
+            (<span th:text="${offlineCount}">0</span>)</span>
+    </section>
+
+    <section class="team-grid">
+        <article class="card team-card" th:each="member : ${members}">
+            <div class="team-card-head">
+                <span class="avatar avatar-xl" th:style="'background:' + ${member.user.avatarColor}"
+                      th:text="${member.user.initials}">VR</span>
+                <div class="team-identity">
+                    <div class="team-name-row">
+                        <h2 th:text="${member.user.name}">Valentina Ríos</h2>
+                        <span class="availability-chip" th:classappend="' avail-' + ${member.user.availabilityKey}">
+                            <i class="status-dot"></i>
+                            <span th:text="${member.user.availabilityLabel}">Disponible</span>
+                        </span>
+                    </div>
+                    <p>
+                        <span th:text="${member.user.displayName} + ' · ' + ${member.user.specialtyLabel}">Valentina · Frontend</span>
+                        <span class="dot-sep" th:if="${member.user.shift != null}"></span>
+                        <span th:if="${member.user.shift != null}" th:text="${member.user.shift}">Turno mañana</span>
+                    </p>
+                    <div class="team-badges">
+                        <span class="badge badge-blue" th:text="${member.user.roleLabel}">Administrador</span>
+                        <span class="badge badge-indigo" th:text="${member.user.specialtyLabel}">Frontend</span>
+                        <span class="badge badge-slate" th:text="${member.user.email}">correo@devdesk.io</span>
+                        <span class="badge badge-team" th:each="team : ${member.user.teams}"
+                              th:style="'background:' + ${team.color} + '1A;color:' + ${team.color}"
+                              th:text="${team.name}">Plataforma</span>
+                    </div>
+                </div>
+                <button type="button" class="icon-btn" title="Editar perfil" th:if="${isAdmin}"
+                        th:attr="data-team-edit=${member.user.id},data-user-name=${member.user.name},data-user-role=${member.user.roleName},data-user-specialty=${member.user.specialtyName},data-user-shift=${member.user.shift},data-user-active=${member.user.active},data-user-teams=${member.user.teamKeys}">
+                    <svg class="icon"><use href="#i-edit"/></svg>
+                </button>
+            </div>
+
+            <div class="team-stats">
+                <div>
+                    <strong th:text="${member.user.activeTickets}">4</strong>
+                    <span>activos</span>
+                </div>
+                <div>
+                    <strong th:text="${member.user.reviewTickets}">2</strong>
+                    <span>por revisar</span>
+                </div>
+                <div>
+                    <strong th:text="${member.user.resolvedTickets}">6</strong>
+                    <span>resueltos</span>
+                </div>
+                <div>
+                    <strong th:text="${member.user.weeklyResolved}">12</strong>
+                    <span>esta semana</span>
+                </div>
+            </div>
+
+            <div class="team-load">
+                <div class="progress-head">
+                    <span>Carga de trabajo</span>
+                    <strong th:text="${member.workloadPercent} + '%'">100%</strong>
+                </div>
+                <div class="progress">
+                    <div class="progress-fill" th:classappend="${member.workloadPercent >= 100} ? ' is-danger' : (${member.workloadPercent >= 80} ? ' is-warning' : '')"
+                         th:style="'width:' + ${member.workloadPercent} + '%'"></div>
+                </div>
+            </div>
+
+            <div class="team-tickets" th:if="${member.tickets != null and !member.tickets.isEmpty()}">
+                <span class="team-section-label">Tickets activos</span>
+                <a th:each="ticket : ${member.tickets}" th:href="@{/tickets/{id}(id=${ticket.id})}"
+                   class="mini-ticket">
+                    <span class="status-dot-solid" th:classappend="' status-' + ${ticket.statusKey}"></span>
+                    <span class="mini-ticket-code" th:text="${ticket.code}">INC-102</span>
+                    <span class="mini-ticket-title" th:text="${ticket.title}">Timeout en pagos</span>
+                    <span class="priority-dot" th:classappend="' priority-' + ${ticket.priorityKey}"></span>
+                </a>
+            </div>
+            <div class="empty-inline small" th:if="${member.tickets == null or member.tickets.isEmpty()}">
+                <svg class="icon"><use href="#i-check-circle"/></svg>
+                Sin tickets activos. Disponible para nuevas asignaciones.
+            </div>
+
+            <div class="team-review" th:if="${member.reviewQueue != null and !member.reviewQueue.isEmpty()}">
+                <span class="team-section-label">Cola de revisión</span>
+                <a th:each="ticket : ${member.reviewQueue}" th:href="@{/tickets/{id}(id=${ticket.id})}"
+                   class="review-chip">
+                    <svg class="icon"><use href="#i-shield"/></svg>
+                    <span th:text="${ticket.code}">INC-107</span>
+                </a>
+            </div>
+
+            <div class="team-card-foot">
+                <a th:href="@{/tickets(assignee=${member.user.id})}" class="link">
+                    Ver todos sus tickets
+                    <svg class="icon"><use href="#i-arrow-right"/></svg>
+                </a>
+                <span class="team-total"
+                      th:text="${member.user.activeTickets} + ' de ' + ${wipLimit} + ' en curso'">2 de 4 en curso</span>
+            </div>
+        </article>
+    </section>
+
+    <section class="card team-catalog">
+        <div class="card-head">
+            <div>
+                <h2 class="card-title">Equipos disponibles</h2>
+                <p class="card-subtitle">Catálogo creado por administración. Una persona puede pertenecer a varios.</p>
+            </div>
+            <span class="badge badge-slate" th:text="${#lists.size(allTeams)} + ' equipos'">3 equipos</span>
+        </div>
+        <div class="team-catalog-grid">
+            <article class="team-catalog-item" th:each="team : ${allTeams}">
+                <span class="team-catalog-dot" th:style="'background:' + ${team.color}"></span>
+                <div>
+                    <strong th:text="${team.name}">Plataforma</strong>
+                    <small th:text="${team.memberCount} + ' miembros'">3 miembros</small>
+                </div>
+            </article>
+        </div>
+        <p class="hint" th:if="${allTeams == null or allTeams.isEmpty()}">
+            Todavía no hay equipos creados.
+        </p>
+    </section>
+
+    <section class="card team-note">
+        <div class="team-note-icon"><svg class="icon"><use href="#i-info"/></svg></div>
+        <div>
+            <h3>Cómo funciona la auto-asignación</h3>
+            <p>
+                Al crear un ticket sin responsable, DEV DESK elige al desarrollador con la especialidad
+                que corresponde al proyecto y menor carga activa, respetando el límite WIP configurado
+                (<strong th:text="${wipLimit}">4</strong> tickets por dev).
+            </p>
+        </div>
+        <a th:href="@{/admin}" class="btn btn-ghost btn-sm" th:if="${isAdmin}">
+            <svg class="icon"><use href="#i-settings"/></svg>
+            Ajustar reglas
+        </a>
+    </section>
+</div>
+</body>
+</html>

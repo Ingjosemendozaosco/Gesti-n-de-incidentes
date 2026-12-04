@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout('Mi actividad', 'actividad', ~{::content})}">
+<body>
+<div th:fragment="content">
+    <section class="page-head">
+        <div>
+            <span class="eyebrow"><svg class="icon"><use href="#i-activity"/></svg>Mi espacio</span>
+            <h1>Mi actividad y mi tiempo</h1>
+            <p>Lo que has registrado en DEV DESK: acciones, tickets a tu cargo y tiempo invertido.</p>
+        </div>
+        <div class="page-actions">
+            <a th:href="@{/tickets/mine}" class="btn btn-ghost">
+                <svg class="icon"><use href="#i-user"/></svg>
+                Mis tickets
+            </a>
+            <button type="button" class="btn btn-primary" data-open-ticket>
+                <svg class="icon"><use href="#i-plus"/></svg>
+                Nuevo ticket
+            </button>
+        </div>
+    </section>
+
+    <section class="admin-kpi-grid">
+        <article class="card admin-kpi">
+            <span class="stat-icon tone-blue"><svg class="icon"><use href="#i-ticket"/></svg></span>
+            <div>
+                <span>Tickets activos asignados</span>
+                <strong th:text="${activeCount}">0</strong>
+                <small>bajo tu responsabilidad</small>
+            </div>
+        </article>
+        <article class="card admin-kpi">
+            <span class="stat-icon tone-green"><svg class="icon"><use href="#i-check-circle"/></svg></span>
+            <div>
+                <span>Tickets cerrados</span>
+                <strong th:text="${resolvedCount}">0</strong>
+                <small>asignados a ti</small>
+            </div>
+        </article>
+        <article class="card admin-kpi">
+            <span class="stat-icon tone-indigo"><svg class="icon"><use href="#i-clock"/></svg></span>
+            <div>
+                <span>Tiempo registrado</span>
+                <strong th:text="${totalTimeLabel}">0m</strong>
+                <small>acumulado en tus tickets</small>
+            </div>
+        </article>
+        <article class="card admin-kpi">
+            <span class="stat-icon tone-red"><svg class="icon"><use href="#i-play"/></svg></span>
+            <div>
+                <span>Cronómetros en marcha</span>
+                <strong th:text="${runningTickets}">0</strong>
+                <small>sesiones activas tuyas</small>
+            </div>
+        </article>
+    </section>
+
+    <div class="admin-grid">
+        <article class="card">
+            <div class="card-head">
+                <div>
+                    <h2 class="card-title">Mi historial</h2>
+                    <p class="card-subtitle">Últimas acciones registradas por tu usuario.</p>
+                </div>
+                <span class="badge badge-slate" th:text="${#lists.size(activities)} + ' acciones'">0 acciones</span>
+            </div>
+            <div class="activity-feed" th:if="${activities != null and !activities.isEmpty()}">
+                <div class="activity-item" th:each="activity : ${activities}">
+                    <span class="avatar avatar-sm" th:style="'background:' + ${activity.actorColor}"
+                          th:text="${activity.actorInitials}">VR</span>
+                    <div class="activity-body">
+                        <p>
+                            <strong th:text="${activity.actorName}">Valentina Ríos</strong>
+                            <span th:text="${activity.action}">cambió el estado a En revisión</span>
+                            <a th:if="${activity.ticketId != null}"
+                               th:href="@{/tickets/{id}(id=${activity.ticketId})}"
+                               class="ticket-code" th:text="${activity.ticketCode}">INC-101</a>
+                        </p>
+                        <span class="activity-detail" th:if="${activity.detail != null}"
+                              th:text="${activity.detail}">Detalle</span>
+                    </div>
+                    <span class="activity-time" th:text="${activity.createdAtLabel}">hace 5 min</span>
+                </div>
+            </div>
+            <div class="empty-state compact" th:if="${activities == null or activities.isEmpty()}">
+                <p>Todavía no hay acciones registradas para tu usuario.</p>
+            </div>
+        </article>
+
+        <article class="card">
+            <div class="card-head">
+                <div>
+                    <h2 class="card-title">Mis tickets y tiempo</h2>
+                    <p class="card-subtitle">Tiempo acumulado guardado en cada ticket.</p>
+                </div>
+                <a th:href="@{/tickets/mine}" class="link">Ver todos</a>
+            </div>
+            <div class="table-wrap" th:if="${myTickets != null and !myTickets.isEmpty()}">
+                <table class="data-table compact-table">
+                    <thead>
+                    <tr>
+                        <th>Ticket</th>
+                        <th>Estado</th>
+                        <th>Tiempo</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="ticket : ${myTickets}">
+                        <td>
+                            <a th:href="@{/tickets/{id}(id=${ticket.id})}" class="ticket-code"
+                               th:text="${ticket.code}">INC-101</a>
+                            <small class="cell-sub" th:text="${ticket.title}">Título del ticket</small>
+                        </td>
+                        <td>
+                            <span class="badge badge-slate" th:text="${ticket.status.shortLabel}">En curso</span>
+                            <span class="badge badge-green" th:if="${ticket.timeTrackingStartAt != null}">En marcha</span>
+                        </td>
+                        <td><strong th:text="${ticket.timeSpentMinutes} + ' min'">0 min</strong></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="empty-state compact" th:if="${myTickets == null or myTickets.isEmpty()}">
+                <p>No tienes tickets asignados todavía.</p>
+            </div>
+        </article>
+    </div>
+</div>
+</body>
+</html>

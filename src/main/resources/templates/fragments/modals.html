@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="modals">
+    <div class="modal-backdrop" id="ticketModal" hidden>
+        <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="ticketModalTitle">
+            <div class="modal-head">
+                <div>
+                    <span class="eyebrow">Nuevo incidente</span>
+                    <h2 id="ticketModalTitle">Crear ticket</h2>
+                    <p>Documenta el problema, asígnalo y deja el contexto técnico desde el inicio.</p>
+                </div>
+                <button type="button" class="icon-btn" data-modal-close aria-label="Cerrar">
+                    <svg class="icon"><use href="#i-x"/></svg>
+                </button>
+            </div>
+            <form th:action="@{/tickets}" method="post" enctype="multipart/form-data" id="ticketForm">
+                <input type="hidden" name="status" id="ticketStatusInput" value="BACKLOG"/>
+                <div class="modal-body">
+                    <p class="form-required-note">
+                        <span class="req">*</span> Campos obligatorios · el resto puedes completarlo después.
+                    </p>
+
+                    <section class="form-section">
+                        <header class="form-section-head">
+                            <span class="form-section-num">1</span>
+                            <div>
+                                <h3>Resumen del incidente</h3>
+                                <p>Qué pasó, a qué servicio afecta y con qué urgencia.</p>
+                            </div>
+                        </header>
+
+                        <div class="form-field">
+                            <label for="ticketTitle">Título del incidente <span class="req">*</span></label>
+                            <input type="text" id="ticketTitle" name="title" maxlength="200" required
+                                   placeholder="Ej. Timeout intermitente en API de pagos"
+                                   autocomplete="off"/>
+                            <div class="duplicate-suggestions" id="duplicateSuggestions" hidden></div>
+                        </div>
+
+                        <div class="form-grid three">
+                            <div class="form-field">
+                                <label for="ticketType">Tipo <span class="req">*</span></label>
+                                <select id="ticketType" name="type" required>
+                                    <option th:each="t : ${ticketTypes}" th:value="${t}" th:text="${t.label}"
+                                            th:selected="${t.key == 'bug'}">Bug</option>
+                                </select>
+                            </div>
+                            <div class="form-field">
+                                <label for="ticketProject">Proyecto / Servicio <span class="req">*</span></label>
+                                <select id="ticketProject" name="projectId" required>
+                                    <option value="" disabled selected>Selecciona un módulo</option>
+                                    <option th:each="p : ${allProjects}" th:value="${p.id}" th:text="${p.name}">API Backend</option>
+                                </select>
+                            </div>
+                            <div class="form-field">
+                                <label for="ticketPriority">Prioridad <span class="req">*</span></label>
+                                <select id="ticketPriority" name="priority" required>
+                                    <option th:each="p : ${priorities}" th:value="${p}" th:text="${p.label}"
+                                            th:attr="data-sla-hours=${slaHours[p.name()]}"
+                                            th:selected="${p.key == 'medium'}">Media</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="ticketDueAt">Fecha límite de resolución <span class="req">*</span></label>
+                            <input type="datetime-local" id="ticketDueAt" name="dueAt" required/>
+                            <span class="field-hint" id="slaHint">
+                                Se calcula automáticamente según la prioridad (SLA). Puedes ajustarla si lo necesitas.
+                            </span>
+                        </div>
+                    </section>
+
+                    <section class="form-section">
+                        <header class="form-section-head">
+                            <span class="form-section-num">2</span>
+                            <div>
+                                <h3>Asignación y cliente</h3>
+                                <p>Quién lo atiende y a quién impacta.</p>
+                            </div>
+                        </header>
+
+                        <div class="form-grid two">
+                            <div class="form-field">
+                                <label for="ticketAssignee">Asignado a</label>
+                                <select id="ticketAssignee" name="assigneeId">
+                                    <option value="">Auto-asignar (menor carga)</option>
+                                    <option th:value="${currentUser.id}" th:text="'Asignarme a mí · ' + ${currentUser.name}">
+                                        Asignarme a mí
+                                    </option>
+                                    <option th:each="u : ${allUsers}" th:value="${u.id}"
+                                            th:text="${u.name} + ' · ' + ${u.specialtyLabel}">
+                                        Carlos Mendoza · Backend
+                                    </option>
+                                </select>
+                            </div>
+                            <div class="form-field">
+                                <label for="ticketClient">Cliente / Área</label>
+                                <input type="text" id="ticketClient" name="client" maxlength="120"
+                                       placeholder="Ej. FinPay, Acme Retail o Interno"/>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="form-section">
+                        <header class="form-section-head">
+                            <span class="form-section-num">3</span>
+                            <div>
+                                <h3>Contexto técnico</h3>
+                                <p>Cuanto más detalle, más rápido se reproduce y se corrige.</p>
+                            </div>
+                        </header>
+
+                        <div class="form-field">
+                            <label for="ticketDescription">Descripción <span class="req">*</span></label>
+                            <textarea id="ticketDescription" name="description" rows="4" maxlength="5000" required
+                                      placeholder="¿Qué está fallando? Incluye impacto, entorno y lo que ya revisaste."></textarea>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="ticketSteps">Pasos para reproducir</label>
+                            <textarea id="ticketSteps" name="reproductionSteps" rows="3" maxlength="6000"
+                                      placeholder="1. Abrir...&#10;2. Hacer click en...&#10;3. Observar..."></textarea>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="ticketTags">Etiquetas técnicas</label>
+                            <input type="text" id="ticketTags" name="tags" maxlength="200"
+                                   placeholder="api, hotfix, auth (separadas por coma)"/>
+                            <span class="field-hint">Se normalizan automáticamente y se reutilizan entre tickets.</span>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="ticketRepository">
+                                <svg class="icon"><use href="#i-github"/></svg>
+                                URL del repositorio en GitHub
+                            </label>
+                            <input type="text" inputmode="url" id="ticketRepository" name="repositoryUrl"
+                                   maxlength="255" placeholder="https://github.com/tu-equipo/tu-repositorio"/>
+                            <span class="field-hint">
+                                Opcional. Pega la URL del código a corregir; aparecerá un icono de GitHub en el ticket
+                                que lo abrirá en una pestaña nueva.
+                            </span>
+                        </div>
+                    </section>
+
+                    <section class="form-section">
+                        <header class="form-section-head">
+                            <span class="form-section-num">4</span>
+                            <div>
+                                <h3>Adjuntos</h3>
+                                <p>Capturas, logs o JSON que ayuden a diagnosticar.</p>
+                            </div>
+                        </header>
+
+                        <div class="upload-zone" id="uploadZone" role="group" tabindex="0"
+                             aria-label="Zona para adjuntar capturas, logs o JSON">
+                            <input type="file" name="attachments" id="ticketFiles" multiple hidden/>
+                            <span class="upload-icon"><svg class="icon"><use href="#i-upload"/></svg></span>
+                            <div>
+                                <strong>Adjuntar capturas, logs o JSON</strong>
+                                <p>Arrastra archivos aquí o <button type="button" class="link-button" id="browseFiles">selecciona desde tu equipo</button></p>
+                            </div>
+                        </div>
+                        <div class="file-list" id="fileList"></div>
+                    </section>
+                </div>
+                <div class="modal-foot">
+                    <span class="hint">
+                        <svg class="icon"><use href="#i-clock"/></svg>
+                        La fecha fin se calcula según el SLA de la prioridad.
+                    </span>
+                    <div class="modal-actions">
+                        <button type="button" class="btn btn-secondary" data-modal-close>
+                            <svg class="icon"><use href="#i-x"/></svg>
+                            Cancelar
+                        </button>
+                        <button type="submit" class="btn btn-primary">
+                            <svg class="icon"><use href="#i-plus"/></svg>
+                            Crear ticket
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="command-backdrop" id="commandPalette" hidden>
+        <div class="command-panel" role="dialog" aria-modal="true" aria-label="Búsqueda rápida">
+            <div class="command-input">
+                <svg class="icon"><use href="#i-search"/></svg>
+                <input type="text" id="commandInput" autocomplete="off" spellcheck="false"
+                       placeholder="Buscar… o escribe &gt; para ejecutar una acción"/>
+                <kbd>ESC</kbd>
+            </div>
+            <div class="command-results" id="commandResults">
+                <div class="command-empty">
+                    <span class="command-illustration"><svg class="icon"><use href="#i-command"/></svg></span>
+                    <strong>Búsqueda inteligente y acciones</strong>
+                    <p>Prueba con <code>INC-102</code>, <code>pagos</code> o escribe <code>&gt;</code> y luego
+                        <code>asignar a Carlos</code>, <code>pausar reloj</code> o <code>cambiar a QA</code>.</p>
+                </div>
+            </div>
+            <div class="command-footer">
+                <span><kbd>↑</kbd><kbd>↓</kbd> navegar</span>
+                <span><kbd>↵</kbd> abrir</span>
+                <span><kbd>ESC</kbd> cerrar</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-backdrop" id="teamEditModal" hidden>
+        <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="teamEditTitle">
+            <div class="modal-head">
+                <div>
+                    <span class="eyebrow">Gestión del equipo</span>
+                    <h2 id="teamEditTitle">Editar desarrollador</h2>
+                    <p id="teamEditSubtitle">Actualiza rol, especialidad y turno. La disponibilidad se calcula sola.</p>
+                </div>
+                <button type="button" class="icon-btn" data-modal-close aria-label="Cerrar">
+                    <svg class="icon"><use href="#i-x"/></svg>
+                </button>
+            </div>
+            <form method="post" id="teamEditForm">
+                <div class="modal-body">
+                    <div class="form-grid two">
+                        <div class="form-field">
+                            <label for="teamRole">Rol</label>
+                            <select id="teamRole" name="role">
+                                <option th:each="r : ${teamRoles}" th:value="${r}" th:text="${r.label}">Desarrollador</option>
+                            </select>
+                        </div>
+                        <div class="form-field">
+                            <label for="teamSpecialty">Especialidad</label>
+                            <select id="teamSpecialty" name="specialty">
+                                <option th:each="s : ${specialties}" th:value="${s}" th:text="${s.label}">Backend</option>
+                            </select>
+                        </div>
+                        <div class="form-field">
+                            <label for="teamShift">Turno</label>
+                            <input type="text" id="teamShift" name="shift" maxlength="40" placeholder="Turno mañana"/>
+                        </div>
+                    </div>
+                    <label class="switch-row">
+                        <input type="checkbox" name="active" value="true" id="teamActive"/>
+                        <span class="switch"></span>
+                        <span>
+                            <strong>Desarrollador activo</strong>
+                            <small>Puede recibir asignaciones y notificaciones.</small>
+                        </span>
+                    </label>
+                    <div class="form-field team-choices">
+                        <label>Equipos <small>Puedes seleccionar varios</small></label>
+                        <div class="team-check-grid" th:if="${allTeams != null and !allTeams.isEmpty()}">
+                            <label class="team-check" th:each="team : ${allTeams}">
+                                <input type="checkbox" name="teamIds" th:value="${team.id}" th:id="'teamOption' + ${team.id}"/>
+                                <span class="team-check-dot" th:style="'background:' + ${team.color}"></span>
+                                <span th:text="${team.name}">Plataforma</span>
+                            </label>
+                        </div>
+                        <p class="hint" th:if="${allTeams == null or allTeams.isEmpty()}">
+                            Aún no hay equipos. Créalos desde Administración.
+                        </p>
+                    </div>
+                </div>
+                <div class="modal-foot">
+                    <span class="hint">Los cambios se aplican al equipo de inmediato.</span>
+                    <div class="modal-actions">
+                        <button type="button" class="btn btn-ghost" data-modal-close>
+                        <svg class="icon"><use href="#i-x"/></svg>
+                        Cancelar
+                    </button>
+                        <button type="submit" class="btn btn-primary">
+                    <svg class="icon"><use href="#i-check"/></svg>
+                    Guardar cambios
+                </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal-backdrop" id="reasonModal" hidden>
+        <div class="modal modal-sm modal-reason" role="dialog" aria-modal="true" aria-labelledby="reasonTitle">
+            <div class="modal-head">
+                <div>
+                    <span class="eyebrow">Cambio de estado</span>
+                    <h2 id="reasonTitle">Motivo obligatorio</h2>
+                    <p id="reasonSubtitle">Revisión → Desarrollo</p>
+                </div>
+                <button type="button" class="icon-btn" data-modal-close aria-label="Cerrar">
+                    <svg class="icon"><use href="#i-x"/></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="reason-banner">
+                    <svg class="icon"><use href="#i-alert"/></svg>
+                    <span>Este movimiento vuelve el ticket al flujo y se guarda como nota interna.</span>
+                </div>
+                <div class="form-field">
+                    <label for="reasonText">Escribe el motivo</label>
+                    <textarea id="reasonText" rows="4" maxlength="600"
+                              placeholder="Ej. La QA detectó un fallo en el checkout y debe corregirse."></textarea>
+                    <p class="field-error" id="reasonError" hidden>Escribe un motivo para continuar.</p>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <span class="hint">Queda registrado en la auditoría del ticket.</span>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-ghost" data-modal-close>
+                        <svg class="icon"><use href="#i-x"/></svg>
+                        Cancelar
+                    </button>
+                    <button type="button" class="btn btn-primary" id="reasonConfirm">
+                        <svg class="icon"><use href="#i-check"/></svg>
+                        Confirmar movimiento
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+</th:block>
+</body>
+</html>

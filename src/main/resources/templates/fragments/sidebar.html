@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+<aside class="sidebar" th:fragment="sidebar(active)" id="sidebar">
+    <div class="sidebar-brand">
+        <div class="brand-mark">
+            <svg class="icon"><use href="#i-devdesk"/></svg>
+        </div>
+        <div class="brand-text">
+            <strong>DEV DESK</strong>
+            <span>SOPORTE IT</span>
+        </div>
+        <button type="button" class="sidebar-close" data-sidebar-close aria-label="Cerrar menú">
+            <svg class="icon"><use href="#i-x"/></svg>
+        </button>
+    </div>
+
+    <nav class="sidebar-nav" aria-label="Navegación principal">
+        <div class="nav-group">
+            <span class="nav-label">Principal</span>
+            <a th:href="@{/dashboard}" class="nav-item"
+               th:classappend="${active == 'dashboard'} ? ' active'">
+                <svg class="icon"><use href="#i-dashboard"/></svg>
+                <span>Panel</span>
+            </a>
+        </div>
+
+        <div class="nav-group">
+            <span class="nav-label">Incidentes</span>
+            <a th:href="@{/tickets}" class="nav-item"
+               th:classappend="${active == 'tickets'} ? ' active'">
+                <svg class="icon"><use href="#i-ticket"/></svg>
+                <span>Todos los Tickets</span>
+                <span class="nav-badge" th:text="${navOpen}">0</span>
+            </a>
+            <a th:href="@{/tickets/mine}" class="nav-item"
+               th:classappend="${active == 'mine'} ? ' active'">
+                <svg class="icon"><use href="#i-user"/></svg>
+                <span>Mis Tickets</span>
+                <span class="nav-badge" th:text="${navMine}">0</span>
+            </a>
+            <a th:href="@{/tickets/urgent}" class="nav-item"
+               th:classappend="${active == 'urgent'} ? ' active'">
+                <svg class="icon"><use href="#i-flame"/></svg>
+                <span>Críticos / Urgentes</span>
+                <span class="nav-badge nav-badge-danger" th:text="${navUrgent}">0</span>
+            </a>
+            <a th:href="@{/tickets/filters/due}" class="nav-item"
+               th:classappend="${active == 'tickets' and activeFilter == 'due'} ? ' active'">
+                <svg class="icon"><use href="#i-clock"/></svg>
+                <span>SLA por vencer</span>
+                <span class="nav-badge nav-badge-warning" th:text="${navDue}">0</span>
+            </a>
+            <a th:href="@{/tickets/filters/breached}" class="nav-item"
+               th:classappend="${active == 'tickets' and activeFilter == 'breached'} ? ' active'">
+                <svg class="icon"><use href="#i-alert"/></svg>
+                <span>SLA vencidos</span>
+                <span class="nav-badge nav-badge-danger" th:text="${navBreached}">0</span>
+            </a>
+            <a th:href="@{/tickets/filters/review}" class="nav-item"
+               th:classappend="${active == 'tickets' and activeFilter == 'review'} ? ' active'">
+                <svg class="icon"><use href="#i-code"/></svg>
+                <span>En revisión (QA)</span>
+                <span class="nav-badge" th:text="${navReview}">0</span>
+            </a>
+            <a th:href="@{/tickets/filters/unassigned}" class="nav-item"
+               th:classappend="${active == 'tickets' and activeFilter == 'unassigned'} ? ' active'">
+                <svg class="icon"><use href="#i-user-check"/></svg>
+                <span>Sin asignar</span>
+                <span class="nav-badge" th:text="${navUnassigned}">0</span>
+            </a>
+            <a th:href="@{/tickets/filters/blocked}" class="nav-item"
+               th:classappend="${active == 'tickets' and activeFilter == 'blocked'} ? ' active'">
+                <svg class="icon"><use href="#i-lock"/></svg>
+                <span>Bloqueados</span>
+                <span class="nav-badge nav-badge-warning" th:text="${navBlocked}">0</span>
+            </a>
+            <a th:href="@{/tickets/filters/created}" class="nav-item"
+               th:classappend="${active == 'tickets' and activeFilter == 'created'} ? ' active'">
+                <svg class="icon"><use href="#i-plus"/></svg>
+                <span>Creados por mí</span>
+                <span class="nav-badge" th:text="${navCreated}">0</span>
+            </a>
+            <a th:href="@{/tickets/filters/resolved}" class="nav-item"
+               th:classappend="${active == 'tickets' and activeFilter == 'resolved'} ? ' active'">
+                <svg class="icon"><use href="#i-check-circle"/></svg>
+                <span>Resueltos</span>
+                <span class="nav-badge nav-badge-muted" th:text="${navResolved}">0</span>
+            </a>
+            <a th:href="@{/projects}" class="nav-item"
+               th:classappend="${active == 'projects'} ? ' active'">
+                <svg class="icon"><use href="#i-folder"/></svg>
+                <span>Proyectos / Módulos</span>
+            </a>
+        </div>
+
+        <div class="nav-group project-accordion" id="projectAccordion">
+            <button type="button" class="nav-label nav-label-btn" data-projects-toggle aria-expanded="false">
+                <span>Proyectos</span>
+                <svg class="icon projects-chevron"><use href="#i-chevron-right"/></svg>
+            </button>
+            <div class="project-nav-list" data-projects-list hidden>
+                <a th:each="p : ${allProjects}" th:href="@{/tickets(project=${p.id})}" class="project-nav-item"
+                   th:attr="title=${p.name}">
+                    <i class="project-dot" th:style="'background:' + ${p.color}"></i>
+                    <span class="project-nav-name" th:text="${p.name}">API Backend</span>
+                    <span class="project-nav-count" th:text="${p.openTickets}">0</span>
+                    <span class="project-nav-critical" th:if="${p.criticalTickets > 0}"
+                          th:attr="title=${p.criticalTickets} + ' críticos'" th:text="${p.criticalTickets}">0</span>
+                </a>
+            </div>
+        </div>
+
+        <div class="nav-group">
+            <span class="nav-label">Equipo y soporte</span>
+            <a th:href="@{/team}" class="nav-item"
+               th:classappend="${active == 'team'} ? ' active'">
+                <svg class="icon"><use href="#i-users"/></svg>
+                <span>Equipo de desarrollo</span>
+                <span class="nav-badge nav-badge-muted" th:text="${#lists.size(allUsers)}">5</span>
+            </a>
+            <a th:href="@{/notifications}" class="nav-item"
+               th:classappend="${active == 'notifications'} ? ' active'">
+                <svg class="icon"><use href="#i-bell"/></svg>
+                <span>Notificaciones</span>
+                <span class="nav-badge nav-badge-danger" th:if="${unreadNotifications > 0}"
+                      th:text="${unreadNotifications}">0</span>
+            </a>
+            <a th:href="@{/wiki}" class="nav-item"
+               th:classappend="${active == 'wiki'} ? ' active'">
+                <svg class="icon"><use href="#i-book"/></svg>
+                <span>Base de Conocimiento</span>
+            </a>
+        </div>
+
+        <div class="nav-group">
+            <span class="nav-label">Mi espacio</span>
+            <a th:href="@{/actividad}" class="nav-item"
+               th:classappend="${active == 'actividad'} ? ' active'">
+                <svg class="icon"><use href="#i-activity"/></svg>
+                <span>Mi actividad / Mi tiempo</span>
+            </a>
+            <a th:href="@{/perfil}" class="nav-item"
+               th:classappend="${active == 'profile'} ? ' active'">
+                <svg class="icon"><use href="#i-user-check"/></svg>
+                <span>Mi perfil</span>
+            </a>
+        </div>
+
+        <div class="nav-group" th:if="${isAdmin}">
+            <span class="nav-label">General</span>
+            <a th:href="@{/admin}" class="nav-item"
+               th:classappend="${active == 'admin'} ? ' active'">
+                <svg class="icon"><use href="#i-chart"/></svg>
+                <span>Administración</span>
+            </a>
+            <a th:href="@{/configuracion}" class="nav-item"
+               th:classappend="${active == 'configuracion'} ? ' active'">
+                <svg class="icon"><use href="#i-settings"/></svg>
+                <span>Configuración</span>
+            </a>
+            <a th:href="@{/auditoria}" class="nav-item"
+               th:classappend="${active == 'auditoria'} ? ' active'">
+                <svg class="icon"><use href="#i-shield"/></svg>
+                <span>Auditoría</span>
+            </a>
+            <a th:href="@{/plantillas}" class="nav-item"
+               th:classappend="${active == 'plantillas'} ? ' active'">
+                <svg class="icon"><use href="#i-file"/></svg>
+                <span>Plantillas de ticket</span>
+            </a>
+            <a th:href="@{/exportar}" class="nav-item"
+               th:classappend="${active == 'exportar'} ? ' active'">
+                <svg class="icon"><use href="#i-download"/></svg>
+                <span>Exportar / respaldo</span>
+            </a>
+        </div>
+    </nav>
+
+    <div class="sidebar-profile">
+        <div class="profile-card">
+            <a th:href="@{/perfil}" class="profile-link" title="Ver mi perfil">
+                <span class="avatar avatar-md" th:style="'background:' + ${currentUser.avatarColor}"
+                      th:text="${currentUser.initials}">VR</span>
+                <div class="profile-meta">
+                    <strong th:text="${currentUser.name}">Valentina Ríos</strong>
+                    <span>
+                        <i class="status-dot" th:classappend="' avail-' + ${currentUser.availabilityKey}"></i>
+                        <span th:text="${currentUser.displayName} + ' · ' + ${currentUser.roleLabel}">Valentina · Administrador</span>
+                    </span>
+                </div>
+            </a>
+            <button type="button" class="profile-logout" data-demo-logout title="Cerrar sesión">
+                <svg class="icon"><use href="#i-logout"/></svg>
+            </button>
+        </div>
+    </div>
+</aside>
+</body>
+</html>

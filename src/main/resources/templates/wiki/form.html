@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout('Nuevo artículo', 'wiki', ~{::content})}">
+<body>
+<div th:fragment="content">
+    <nav class="breadcrumb" aria-label="Miga de pan">
+        <a th:href="@{/wiki}">Base de conocimiento</a>
+        <svg class="icon"><use href="#i-chevron-right"/></svg>
+        <span class="current">Nuevo artículo</span>
+    </nav>
+
+    <section class="page-head">
+        <div>
+            <span class="eyebrow">Documentación</span>
+            <h1>Nuevo artículo</h1>
+            <p>Convierte un incidente resuelto en conocimiento reutilizable para el equipo.</p>
+        </div>
+        <div class="page-actions">
+            <a th:href="@{/wiki}" class="btn btn-ghost">
+                <svg class="icon"><use href="#i-arrow-left"/></svg>
+                Volver
+            </a>
+        </div>
+    </section>
+
+    <div th:if="${not isAdmin}" class="form-alert error">
+        <svg class="icon"><use href="#i-alert"/></svg>
+        <span>Solo el administrador puede crear artículos en la base de conocimiento.</span>
+    </div>
+
+    <div th:if="${isAdmin}" class="form-alert ok">
+        <svg class="icon"><use href="#i-check-circle"/></svg>
+        <span>Soy administrador: puedo crear artículos.</span>
+    </div>
+
+    <form th:action="@{/wiki}" method="post" th:object="${wikiForm}" class="wiki-form-grid" th:if="${isAdmin}">
+        <div class="card wiki-form-main">
+            <div class="card-head">
+                <div>
+                    <h2 class="card-title">Contenido del artículo</h2>
+                    <p class="card-subtitle">Usa Markdown simple: títulos, listas, negritas y bloques de código.</p>
+                </div>
+            </div>
+
+            <div class="form-field">
+                <label for="wikiTitle">Título <span class="req">*</span></label>
+                <input type="text" id="wikiTitle" th:field="*{title}" maxlength="220" required
+                       placeholder="Ej. Recuperar el servicio de pagos caído"/>
+            </div>
+
+            <div class="form-grid two">
+                <div class="form-field">
+                    <label for="wikiType">Tipo de artículo <span class="req">*</span></label>
+                    <select id="wikiType" th:field="*{type}" required>
+                        <option th:each="t : ${wikiArticleTypes}" th:value="${t}" th:text="${t.label}">Runbook</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label for="wikiCategory">Categoría <span class="req">*</span></label>
+                    <input type="text" id="wikiCategory" th:field="*{category}" maxlength="60" required
+                           list="wikiCategories" placeholder="Pagos, Infraestructura, Backend..."/>
+                    <datalist id="wikiCategories">
+                        <option th:each="p : ${allProjects}" th:value="${p.name}"></option>
+                        <option value="Pagos"></option>
+                        <option value="Infraestructura"></option>
+                        <option value="Backend"></option>
+                        <option value="Seguridad"></option>
+                        <option value="CI/CD"></option>
+                    </datalist>
+                </div>
+            </div>
+
+            <div class="form-field">
+                <label for="wikiSummary">Resumen <span class="req">*</span></label>
+                <textarea id="wikiSummary" th:field="*{summary}" rows="2" maxlength="600" required
+                          placeholder="Una línea que explique cuándo usar este documento."></textarea>
+                <span class="field-hint">Se muestra en las tarjetas del índice y en los resultados de búsqueda.</span>
+            </div>
+
+            <div class="form-field">
+                <label for="wikiContent">Contenido <span class="req">*</span></label>
+                <textarea id="wikiContent" th:field="*{content}" rows="18" maxlength="15000" required
+                          placeholder="## Cuándo usar este runbook&#10;&#10;- Síntoma 1&#10;- Síntoma 2&#10;&#10;## Pasos&#10;1. ...&#10;2. ...&#10;&#10;```bash&#10;kubectl logs -l app=payment-api&#10;```"></textarea>
+                <div class="format-help">
+                    <span><code>## Título</code></span>
+                    <span><code>**negrita**</code></span>
+                    <span><code>`código`</code></span>
+                    <span><code>- lista</code></span>
+                    <span><code>```bash bloque ```</code></span>
+                </div>
+            </div>
+        </div>
+
+        <aside class="wiki-form-side">
+            <article class="card">
+                <div class="card-head">
+                    <h2 class="card-title">Vinculación</h2>
+                </div>
+                <div class="form-field">
+                    <label for="wikiTicket">Ticket relacionado</label>
+                    <select id="wikiTicket" th:field="*{linkedTicketId}">
+                        <option value="">Sin ticket vinculado</option>
+                        <option th:each="ticket : ${linkableTickets}" th:value="${ticket.id}"
+                                th:text="${ticket.code} + ' · ' + ${ticket.title}">INC-102 · Timeout</option>
+                    </select>
+                    <span class="field-hint">Conecta el runbook con el incidente que lo originó.</span>
+                </div>
+                <div class="info-callout">
+                    <svg class="icon"><use href="#i-info"/></svg>
+                    <p>Los artículos vinculados aparecen en el ticket y en las alertas del dashboard.</p>
+                </div>
+            </article>
+
+            <article class="card wiki-publish-card">
+                <h3>Antes de publicar</h3>
+                <ul class="check-list">
+                    <li><svg class="icon"><use href="#i-check"/></svg> Describe síntomas concretos</li>
+                    <li><svg class="icon"><use href="#i-check"/></svg> Incluye comandos copiables</li>
+                    <li><svg class="icon"><use href="#i-check"/></svg> Explica cómo validar la solución</li>
+                    <li><svg class="icon"><use href="#i-check"/></svg> Menciona rollback y prevención</li>
+                </ul>
+                <button type="submit" class="btn btn-primary btn-block">
+                    <svg class="icon"><use href="#i-check"/></svg>
+                    Publicar artículo
+                </button>
+                <a th:href="@{/wiki}" class="btn btn-ghost btn-block btn-sm">
+                <svg class="icon"><use href="#i-x"/></svg>
+                Descartar
+            </a>
+            </article>
+        </aside>
+    </form>
+</div>
+</body>
+</html>

@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(${ticket.code}, 'tickets', ~{::content})}">
+<body>
+<div th:fragment="content">
+    <div id="commandContext" hidden
+         th:attr="data-ticket-id=${ticket.id},data-ticket-code=${ticket.code},data-page='ticket'"></div>
+
+    <nav class="breadcrumb" aria-label="Miga de pan">
+        <a th:href="@{/tickets}">Tickets</a>
+        <svg class="icon"><use href="#i-chevron-right"/></svg>
+        <a th:if="${ticket.projectId != null}" th:href="@{/tickets(project=${ticket.projectId})}"
+           th:text="${ticket.projectName}">Frontend</a>
+        <span th:unless="${ticket.projectId != null}" th:text="${ticket.projectName}">Frontend</span>
+        <svg class="icon"><use href="#i-chevron-right"/></svg>
+        <span class="current" th:text="${ticket.code}">INC-106</span>
+    </nav>
+
+    <section class="page-head detail-head">
+        <div class="detail-head-main">
+            <div class="detail-badges">
+                <span class="status-pill" th:classappend="' status-' + ${ticket.statusKey}"
+                      th:text="${ticket.statusBadgeLabel}">En desarrollo</span>
+                <span class="priority" th:classappend="' priority-' + ${ticket.priorityKey}">
+                    <i></i><span th:text="${ticket.priorityLabel}">Crítica</span>
+                </span>
+                <span class="badge badge-slate" th:text="${ticket.typeLabel}">Incidente de Producción</span>
+                <span class="badge badge-red" th:if="${ticket.blocked}">
+                    <svg class="icon"><use href="#i-alert"/></svg>
+                    Bloqueado
+                </span>
+            </div>
+            <h1 th:text="${ticket.title}">Botón de checkout no responde en móvil</h1>
+            <div class="detail-meta">
+                <span class="ticket-code" th:text="${ticket.code}">INC-106</span>
+                <span class="dot-sep"></span>
+                <span>Abierto por <strong th:text="${ticket.reporter != null ? ticket.reporter.name : 'Sistema'}">Valentina Ríos</strong></span>
+                <span class="dot-sep"></span>
+                <span th:text="'Creado ' + ${ticket.createdAtLabel}">Creado 19 nov 2026, 09:10</span>
+                <span class="dot-sep" th:if="${ticket.client != null}"></span>
+                <span th:if="${ticket.client != null}">Cliente: <strong th:text="${ticket.client}">Shoply</strong></span>
+            </div>
+        </div>
+        <div class="page-actions" th:with="main=${ticket.transitions.size() > 0 ? ticket.transitions[0] : null}">
+            <form th:if="${main != null and !main.needsComment}"
+                  th:action="@{/tickets/{id}/transition(id=${ticket.id})}" method="post" class="flow-header-form">
+                <input type="hidden" name="action" th:value="${main.key}"/>
+                <button type="submit" class="btn btn-primary" th:classappend="' flow-tone-' + ${main.tone}">
+                    <svg class="icon"><use href="#i-chevron-right"/></svg>
+                    <span th:text="${main.label}">Iniciar análisis</span>
+                </button>
+            </form>
+            <button type="button" class="btn btn-primary"
+                    th:if="${main != null and main.needsComment}" data-scroll-to="ticketFlow"
+                    th:text="${main.label}">Devolver a desarrollo</button>
+            <a th:if="${ticket.repositoryUrl != null and !#strings.isEmpty(ticket.repositoryUrl)}"
+               th:href="${ticket.repositoryUrl}" target="_blank" rel="noopener" class="btn btn-github"
+               title="Abrir el repositorio en una pestaña nueva">
+                <svg class="icon"><use href="#i-github"/></svg>
+                Ver repositorio
+                <svg class="icon"><use href="#i-external"/></svg>
+            </a>
+            <button type="button" class="btn btn-ghost" data-copy th:attr="data-copy-value=${ticket.code}">
+                <svg class="icon"><use href="#i-copy"/></svg>
+                Copiar código
+            </button>
+            <button type="button" class="btn btn-ghost" data-copy th:if="${ticket.publicToken != null}"
+                    th:attr="data-copy-value=@{/share/ticket/{token}(token=${ticket.publicToken})}">
+                <svg class="icon"><use href="#i-link"/></svg>
+                Enlace cliente
+            </button>
+            <a th:href="@{/wiki/new(linked=${ticket.id})}" class="btn btn-ghost"
+               th:if="${isAdmin and !(ticket.priorityKey == 'critical' and ticket.resolved)}">
+                <svg class="icon"><use href="#i-book"/></svg>
+                Documentar
+            </a>
+            <form th:if="${isAdmin and ticket.priorityKey == 'critical' and ticket.resolved}"
+                  th:action="@{/wiki/from-ticket/{id}(id=${ticket.id})}" method="post">
+                <button type="submit" class="btn btn-ghost">
+                    <svg class="icon"><use href="#i-book"/></svg>
+                    Generar post-mortem
+                </button>
+            </form>
+            <button type="button" class="btn btn-ghost" data-scroll-to="ticketProperties">
+                <svg class="icon"><use href="#i-edit"/></svg>
+                Editar ticket
+            </button>
+        </div>
+    </section>
+
+    <div class="detail-control-strip"
+         th:classappend="${ticket.criticalSlaBreached} ? ' has-alert' : ''">
+        <div class="sla-critical-alert" th:if="${ticket.criticalSlaBreached}">
+            <span class="alert-pulse"><svg class="icon"><use href="#i-alert"/></svg></span>
+            <div>
+                <strong>SLA crítico vencido</strong>
+                <span th:text="${ticket.slaDetail}">Venció 19 nov · 08:30</span>
+            </div>
+        </div>
+        <span class="strip-spacer"></span>
+        <span class="strip-timer-label">
+            <svg class="icon"><use href="#i-clock"/></svg>
+            <span id="stripTimerLabel" th:text="${ticket.timeTrackingActive} ? 'Cronómetro en marcha' : 'Cronómetro detenido'">Detenido</span>
+        </span>
+        <form data-timer-form="start" th:hidden="${!ticket.canStartTimer}"
+              th:action="@{/tickets/{id}/time/start(id=${ticket.id})}" method="post">
+            <button type="submit" class="btn btn-success btn-sm strip-timer-btn">
+                <svg class="icon"><use href="#i-play"/></svg>
+                Play
+            </button>
+        </form>
+        <form data-timer-form="stop" th:hidden="${!ticket.canStopTimer}"
+              th:action="@{/tickets/{id}/time/stop(id=${ticket.id})}" method="post">
+            <button type="submit" class="btn btn-primary btn-sm strip-timer-btn">
+                <svg class="icon"><use href="#i-check"/></svg>
+                Pausar
+            </button>
+        </form>
+        <span class="strip-locked" th:if="${!ticket.canStartTimer and !ticket.canStopTimer}">
+            <svg class="icon"><use href="#i-lock"/></svg>
+            Sin permisos sobre la sesión
+        </span>
+    </div>
+
+    <div class="detail-grid">
+        <div class="detail-main">
+            <article class="card flow-card" id="ticketFlow">
+                <div class="card-head">
+                    <div>
+                        <h2 class="card-title">
+                            <svg class="icon"><use href="#i-activity"/></svg>
+                            Flujo del ticket
+                        </h2>
+                        <p class="card-subtitle"
+                           th:text="'Estado actual: ' + ${ticket.statusLabel} + ' · WIP ' + ${ticket.wipCount} + '/' + ${wipLimit}">
+                            Estado actual · WIP 0/4
+                        </p>
+                    </div>
+                    <span class="badge badge-red" th:if="${ticket.blocked}">Bloqueado</span>
+                </div>
+
+                <div class="flow-alert" th:if="${ticket.slaUnder30Minutes}">
+                    <svg class="icon"><use href="#i-clock"/></svg>
+                    SLA por vencer: quedan menos de 30 minutos para el objetivo.
+                </div>
+
+                <div class="flow-actions" th:if="${ticket.transitions != null and !ticket.transitions.isEmpty()}">
+                    <form th:each="action : ${ticket.transitions}"
+                          th:action="@{/tickets/{id}/transition(id=${ticket.id})}" method="post"
+                          class="flow-action">
+                        <input type="hidden" name="action" th:value="${action.key}"/>
+                        <div class="flow-action-body">
+                            <div class="flow-action-copy">
+                                <strong th:text="${action.label}">Iniciar análisis</strong>
+                                <small th:text="${action.hint}">Detalle de la transición</small>
+                            </div>
+                            <button type="submit" class="btn btn-sm"
+                                    th:classappend="'btn-' + ${action.tone}"
+                                    th:text="${action.label}">Continuar</button>
+                        </div>
+                        <label class="flow-comment" th:if="${action.needsComment}">
+                            <span th:text="${action.commentLabel}">Motivo</span>
+                            <textarea name="comment" rows="2" maxlength="8000" required
+                                      th:placeholder="${action.commentLabel} + ' (obligatorio)'"></textarea>
+                        </label>
+                    </form>
+                </div>
+                <p class="flow-empty" th:if="${ticket.transitions == null or ticket.transitions.isEmpty()}">
+                    <svg class="icon"><use href="#i-lock"/></svg>
+                    No hay acciones de flujo disponibles para tu rol en este estado.
+                </p>
+                <p class="flow-note" th:if="${ticket.autoDocumented}">
+                    <svg class="icon"><use href="#i-check"/></svg>
+                    “Impacto y solución documentados” se marcó automáticamente porque ya hay comentario público.
+                </p>
+            </article>
+
+            <article class="card">
+                <div class="card-head">
+                    <div>
+                        <h2 class="card-title">Descripción</h2>
+                        <p class="card-subtitle" th:text="${ticket.projectName} + ' · ' + ${ticket.typeLabel}">Frontend · Bug</p>
+                    </div>
+                    <span class="chip" th:if="${ticket.projectColor != null}">
+                        <i class="project-dot" th:style="'background:' + ${ticket.projectColor}"></i>
+                        <span th:text="${ticket.projectName}">Frontend</span>
+                    </span>
+                </div>
+                <div class="rich-text" th:text="${ticket.description}">Descripción del incidente.</div>
+
+                <div class="sub-section" th:if="${ticket.reproductionSteps != null and !#strings.isEmpty(ticket.reproductionSteps)}">
+                    <h3 class="sub-title">
+                        <svg class="icon"><use href="#i-terminal"/></svg>
+                        Pasos para reproducir
+                    </h3>
+                    <pre class="steps-block" th:text="${ticket.reproductionSteps}">1. Abrir...</pre>
+                </div>
+
+                <div class="tags-row" th:if="${ticket.tags != null and !ticket.tags.isEmpty()}">
+                    <span class="tags-label">Etiquetas</span>
+                    <span class="tag" th:each="tag : ${ticket.tags}"
+                          th:style="'color:' + ${tag.color} + ';background:' + ${tag.color} + '14'"
+                          th:text="${tag.display}">#checkout</span>
+                </div>
+            </article>
+
+            <article class="card context-card"
+                     th:if="${ticket.osInfo != null or ticket.browserInfo != null or ticket.deviceInfo != null
+                             or ticket.resolutionInfo != null or ticket.consoleErrors != null}">
+                <div class="card-head">
+                    <div>
+                        <h2 class="card-title">
+                            <svg class="icon"><use href="#i-server"/></svg>
+                            Contexto técnico
+                        </h2>
+                        <p class="card-subtitle">Entorno capturado cuando se reportó el fallo.</p>
+                    </div>
+                    <span class="badge badge-slate">Auto</span>
+                </div>
+                <div class="context-grid">
+                    <div><span>Sistema operativo</span><strong th:text="${ticket.osInfo} ?: 'No informado'">iOS 17.2</strong></div>
+                    <div><span>Navegador</span><strong th:text="${ticket.browserInfo} ?: 'No informado'">Safari 17.2</strong></div>
+                    <div><span>Dispositivo</span><strong th:text="${ticket.deviceInfo} ?: 'No informado'">iPhone 13</strong></div>
+                    <div><span>Resolución</span><strong th:text="${ticket.resolutionInfo} ?: 'No informado'">390 × 844 @3x</strong></div>
+                </div>
+                <div class="console-block" th:if="${ticket.consoleErrors != null and !#strings.isEmpty(ticket.consoleErrors)}">
+                    <div class="console-head"><svg class="icon"><use href="#i-terminal"/></svg> Últimos errores de consola</div>
+                    <pre th:text="${ticket.consoleErrors}">[checkout] pay button click ignored...</pre>
+                </div>
+            </article>
+
+            <article class="card git-card"
+                     th:if="${ticket.branchName != null or ticket.repositoryUrl != null or ticket.pullRequestUrl != null or ticket.previewUrl != null}">
+                <div class="card-head">
+                    <div>
+                        <h2 class="card-title">
+                            <svg class="icon"><use href="#i-git"/></svg>
+                            Git / Pull Request
+                        </h2>
+                        <p class="card-subtitle">Rama, commits y entorno de pruebas vinculados a este ticket.</p>
+                    </div>
+                    <span class="badge badge-indigo" th:if="${ticket.pullRequestLabel != null}"
+                          th:text="${ticket.pullRequestLabel}">PR abierta</span>
+                </div>
+                <dl class="meta-list compact-list">
+                    <div th:if="${ticket.repositoryUrl != null and !#strings.isEmpty(ticket.repositoryUrl)}">
+                        <dt>Repositorio</dt>
+                        <dd>
+                            <a th:href="${ticket.repositoryUrl}" th:text="${ticket.repositoryUrl}"
+                               target="_blank" rel="noopener" class="link"
+                               title="Abrir repositorio en GitHub">github.com/tu-equipo/tu-repositorio</a>
+                        </dd>
+                    </div>
+                    <div th:if="${ticket.branchName != null and !#strings.isEmpty(ticket.branchName)}">
+                        <dt>Rama</dt>
+                        <dd><code th:text="${ticket.branchName}">fix/INC-106-checkout-ios</code></dd>
+                    </div>
+                    <div th:if="${ticket.commitSummary != null and !#strings.isEmpty(ticket.commitSummary)}">
+                        <dt>Commits</dt>
+                        <dd><code th:text="${ticket.commitSummary}">a91f2c3 ...</code></dd>
+                    </div>
+                </dl>
+                <div class="git-actions">
+                    <a th:if="${ticket.repositoryUrl != null and !#strings.isEmpty(ticket.repositoryUrl)}"
+                       th:href="${ticket.repositoryUrl}" target="_blank" rel="noopener" class="btn btn-github btn-sm">
+                        <svg class="icon"><use href="#i-github"/></svg>
+                        Abrir repositorio
+                        <svg class="icon"><use href="#i-external"/></svg>
+                    </a>
+                    <a th:if="${ticket.pullRequestUrl != null and !#strings.isEmpty(ticket.pullRequestUrl)}"
+                       th:href="${ticket.pullRequestUrl}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">
+                        <svg class="icon"><use href="#i-git"/></svg>
+                        Ver Pull Request
+                        <svg class="icon"><use href="#i-external"/></svg>
+                    </a>
+                    <a th:if="${ticket.previewUrl != null and !#strings.isEmpty(ticket.previewUrl)}"
+                       th:href="${ticket.previewUrl}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">
+                        <svg class="icon"><use href="#i-eye"/></svg>
+                        Preview URL
+                    </a>
+                </div>
+            </article>
+
+            <article class="card duplicate-card" id="duplicates">
+                <div class="card-head">
+                    <div>
+                        <h2 class="card-title">
+                            <svg class="icon"><use href="#i-copy"/></svg>
+                            Duplicados e impacto
+                        </h2>
+                        <p class="card-subtitle">Agrupa reportes del mismo bug bajo este ticket padre.</p>
+                    </div>
+                    <span class="badge badge-amber" th:if="${ticket.impactLabel != null}"
+                          th:text="${ticket.impactLabel}">12 reportes · ~38 carritos/h</span>
+                </div>
+                <p class="context-note" th:if="${ticket.parentTicketCode != null}">
+                    Este ticket está agrupado bajo el padre
+                    <a th:href="@{/tickets/{id}(id=${ticket.parentTicketId})}" th:text="${ticket.parentTicketCode}">INC-106</a>.
+                </p>
+                <div class="duplicate-list" th:if="${ticket.duplicateChildren != null and !ticket.duplicateChildren.isEmpty()}">
+                    <a class="duplicate-item" th:each="child : ${ticket.duplicateChildren}"
+                       th:href="@{/tickets/{id}(id=${child.id})}">
+                        <span class="ticket-code" th:text="${child.code}">INC-117</span>
+                        <strong th:text="${child.title}">Pérdida de datos en formulario</strong>
+                        <span class="status-pill" th:classappend="' status-' + ${child.statusKey}"
+                              th:text="${child.statusLabel}">Backlog</span>
+                    </a>
+                </div>
+                <div class="empty-inline" th:if="${ticket.duplicateChildren == null or ticket.duplicateChildren.isEmpty()}">
+                    <svg class="icon"><use href="#i-copy"/></svg>
+                    Aún no hay reportes agrupados bajo este ticket.
+                </div>
+                <form th:if="${ticket.canMergeDuplicates}"
+                      th:action="@{/tickets/{id}/duplicates(id=${ticket.id})}" method="post" class="inline-form">
+                    <input type="text" name="childCode" maxlength="20" placeholder="Código a agrupar (INC-117)" required/>
+                    <input type="text" name="impactSummary" maxlength="160" th:value="${ticket.impactSummary}"
+                           placeholder="Impacto (ej. ~38 carritos/h)"/>
+                    <button type="submit" class="btn btn-secondary btn-sm">
+                        <svg class="icon"><use href="#i-link"/></svg>
+                        Agrupar duplicado
+                    </button>
+                </form>
+            </article>
+
+            <article class="card dod-card" id="dod">
+                <div class="card-head">
+                    <div>
+                        <h2 class="card-title">
+                            <svg class="icon"><use href="#i-shield-check"/></svg>
+                            Checklist de cierre (DoD)
+                        </h2>
+                        <p class="card-subtitle">Obligatorio antes de marcar este ticket como resuelto.</p>
+                    </div>
+                    <span class="badge" id="dodBadge"
+                          th:classappend="${ticket.dodComplete} ? ' badge-green' : ' badge-amber'"
+                          th:text="${ticket.dodComplete} ? 'Completado' : 'Pendiente'">Pendiente</span>
+                </div>
+                <form th:action="@{/tickets/{id}/definition-of-done(id=${ticket.id})}" method="post"
+                      th:object="${dodForm}" class="dod-form">
+                    <label class="dod-item" for="dodTested">
+                        <input type="checkbox" class="dod-checkbox" id="dodTested"
+                               th:field="*{dodTested}" th:disabled="${!ticket.canManageDod}"/>
+                        <span><strong>Probado en el entorno reportado</strong><small>Validado en el sistema y dispositivo indicados por el cliente.</small></span>
+                    </label>
+                    <label class="dod-item" for="dodReviewed">
+                        <input type="checkbox" class="dod-checkbox" id="dodReviewed" name="dodReviewed"
+                               th:checked="${ticket.dodReviewed}"
+                               th:disabled="${!ticket.canManageDod or (!isAdmin and (ticket.reviewer == null or !#objects.equals(ticket.reviewer.id, currentUser.id)))}"/>
+                        <input type="hidden" name="dodReviewed" th:value="${ticket.dodReviewed}"
+                               th:if="${!ticket.canManageDod or (!isAdmin and (ticket.reviewer == null or !#objects.equals(ticket.reviewer.id, currentUser.id)))}"/>
+                        <span><strong>Code review aprobado</strong><small>PR revisado y aprobado por otro desarrollador.</small></span>
+                    </label>
+                    <label class="dod-item" for="dodDocumented">
+                        <input type="checkbox" class="dod-checkbox" id="dodDocumented" name="dodDocumented"
+                               th:checked="${ticket.dodDocumented}"
+                               th:disabled="${!ticket.canManageDod or ticket.autoDocumented}"/>
+                        <input type="hidden" name="dodDocumented" th:value="${ticket.dodDocumented}"
+                               th:if="${!ticket.canManageDod or ticket.autoDocumented}"/>
+                        <span><strong>Impacto y solución documentados</strong><small>Notas técnicas y comentario público actualizados.</small></span>
+                    </label>
+                    <button type="submit" class="btn btn-secondary btn-sm" th:if="${ticket.canManageDod}">
+                        <svg class="icon"><use href="#i-check"/></svg>
+                        Guardar checklist
+                    </button>
+                </form>
+                <p class="dod-hint" th:if="${!ticket.canManageDod}">
+                    <svg class="icon"><use href="#i-lock"/></svg>
+                    Solo el responsable, el revisor o un administrador pueden modificar el checklist.
+                </p>
+                <p class="dod-hint" th:if="${ticket.canManageDod and !isAdmin and (ticket.reviewer == null or !#objects.equals(ticket.reviewer.id, currentUser.id))}">
+                    <svg class="icon"><use href="#i-lock"/></svg>
+                    “Code review aprobado” solo lo marca el revisor asignado o un administrador.
+                </p>
+                <p class="dod-hint" th:if="${ticket.autoDocumented}">
+                    <svg class="icon"><use href="#i-check"/></svg>
+                    “Impacto y solución documentados” se marcó solo porque existe comentario público.
+                </p>
+                <p class="dod-hint" id="dodHint" th:if="${ticket.canManageDod and !ticket.dodComplete}">
+                    <svg class="icon"><use href="#i-info"/></svg>
+                    Mientras falte una casilla, el estado <strong>Resuelto</strong> permanecerá bloqueado.
+                </p>
+            </article>
+
+            <article class="card">
+                <div class="card-head">
+                    <div>
+                        <h2 class="card-title">Adjuntos</h2>
+                        <p class="card-subtitle" th:text="${#lists.size(ticket.attachments)} + ' archivos · vista previa integrada'">2 archivos</p>
+                    </div>
+                    <button type="button" class="btn btn-ghost btn-sm" data-scroll-to="commentComposer"
+                            title="Te lleva al cuadro de comentarios para pegar el enlace o el nombre del archivo adjunto">
+                        <svg class="icon"><use href="#i-message"/></svg>
+                        Comentar archivo adjunto
+                    </button>
+                </div>
+                <div class="attachment-grid" th:if="${ticket.attachments != null and !ticket.attachments.isEmpty()}">
+                    <button type="button" th:each="file : ${ticket.attachments}"
+                            class="attachment" th:classappend="' kind-' + ${file.kind}"
+                            th:attr="data-preview-url=${file.url},data-preview-kind=${file.kind},data-preview-name=${file.filename}"
+                            title="Previsualizar sin descargar">
+                        <span class="attachment-icon">
+                            <svg class="icon">
+                                <use th:attr="href='#i-' + (${file.kind == 'image'} ? 'eye' : (${file.kind == 'video'} ? 'play' : (${file.kind == 'log'} ? 'terminal' : (${file.kind == 'json'} ? 'code' : 'file'))))"/>
+                            </svg>
+                        </span>
+                        <span class="attachment-body">
+                            <strong th:text="${file.filename}">checkout-mobile-console.log</strong>
+                            <small>
+                                <span th:text="${file.sizeLabel}">12 KB</span>
+                                <span class="dot-sep"></span>
+                                <span th:text="${file.uploadedLabel}">hace 2 h</span>
+                            </small>
+                        </span>
+                        <svg class="icon attachment-download"><use href="#i-eye"/></svg>
+                    </button>
+                </div>
+                <div class="empty-inline" th:if="${ticket.attachments == null or ticket.attachments.isEmpty()}">
+                    <svg class="icon"><use href="#i-paperclip"/></svg>
+                    Todavía no hay capturas ni logs adjuntos.
+                </div>
+            </article>
+
+            <article class="card" id="comments">
+                <div class="card-head">
+                    <div>
+                        <h2 class="card-title">Conversación</h2>
+                        <p class="card-subtitle">Dos canales separados: blanco para el cliente; ámbar para notas internas del equipo.</p>
+                    </div>
+                    <div class="visibility-legend">
+                        <span class="legend-public"><i></i>Público</span>
+                        <span class="legend-internal"><i></i>Interno</span>
+                    </div>
+                </div>
+                <div class="tabs" role="tablist">
+                    <button type="button" class="tab tab-public active" data-tab-target="publicComments" role="tab">
+                        <svg class="icon"><use href="#i-message"/></svg>
+                        Público
+                        <span class="tab-count" th:text="${ticket.publicCommentCount}">0</span>
+                    </button>
+                    <button type="button" class="tab tab-internal" data-tab-target="internalNotes" role="tab"
+                            th:if="${ticket.canViewInternalNotes}">
+                        <svg class="icon"><use href="#i-lock"/></svg>
+                        Interno
+                        <span class="tab-count" th:text="${ticket.internalNoteCount}">0</span>
+                    </button>
+                </div>
+
+                <div class="tab-panel tab-panel-public active" data-tab-panel="publicComments">
+                    <div class="visibility-note note-public">
+                        <svg class="icon"><use href="#i-message"/></svg>
+                        Visible para el cliente · fondo blanco
+                    </div>
+                    <div class="comment-list" th:if="${ticket.comments != null and !ticket.comments.isEmpty()}">
+                        <div class="comment public" th:each="comment : ${ticket.comments}">
+                            <span class="avatar avatar-md" th:style="'background:' + ${comment.authorColor}"
+                                  th:text="${comment.authorInitials}">VR</span>
+                            <div class="comment-body">
+                                <div class="comment-head">
+                                    <strong th:text="${comment.authorName}">Valentina Ríos</strong>
+                                    <span class="badge badge-green">Visible para cliente</span>
+                                    <span class="comment-time" th:text="${comment.createdAtLabel}">hace 18 min</span>
+                                </div>
+                                <p class="comment-text" th:text="${comment.body}">Comentario</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="empty-inline" th:if="${ticket.comments == null or ticket.comments.isEmpty()}">
+                        <svg class="icon"><use href="#i-message"/></svg>
+                        Aún no hay comentarios públicos en este ticket.
+                    </div>
+
+                    <form th:action="@{/tickets/{id}/comments(id=${ticket.id})}" method="post"
+                          th:object="${commentForm}" class="comment-composer" id="commentComposer">
+                        <input type="hidden" name="visibility" value="PUBLIC"/>
+                        <span class="avatar avatar-md" th:style="'background:' + ${currentUser.avatarColor}"
+                              th:text="${currentUser.initials}">VR</span>
+                        <div class="composer-main">
+                            <textarea th:field="*{body}" rows="3" maxlength="8000"
+                                      placeholder="Escribe una actualización para el cliente..."></textarea>
+                            <div class="composer-actions">
+                                <span class="hint">Visible para el cliente y en el historial del ticket.</span>
+                                <button type="submit" class="btn btn-primary btn-sm">
+                                    <svg class="icon"><use href="#i-send"/></svg>
+                                    Publicar comentario
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="tab-panel tab-panel-internal" data-tab-panel="internalNotes" th:if="${ticket.canViewInternalNotes}">
+                    <div class="visibility-note note-internal">
+                        <svg class="icon"><use href="#i-lock"/></svg>
+                        Solo equipo · fondo ámbar, nunca se muestra al cliente
+                    </div>
+                    <div class="comment-list" th:if="${ticket.internalNotes != null and !ticket.internalNotes.isEmpty()}">
+                        <div class="comment internal" th:each="note : ${ticket.internalNotes}">
+                            <span class="avatar avatar-md" th:style="'background:' + ${note.authorColor}"
+                                  th:text="${note.authorInitials}">CM</span>
+                            <div class="comment-body">
+                                <div class="comment-head">
+                                    <strong th:text="${note.authorName}">Carlos Mendoza</strong>
+                                    <span class="badge badge-amber">Solo equipo</span>
+                                    <span class="comment-time" th:text="${note.createdAtLabel}">hace 45 min</span>
+                                </div>
+                                <p class="comment-text" th:text="${note.body}">Nota técnica</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="empty-inline" th:if="${ticket.internalNotes == null or ticket.internalNotes.isEmpty()}">
+                        <svg class="icon"><use href="#i-lock"/></svg>
+                        Sin notas internas todavía. Usa este espacio para hipótesis y hallazgos.
+                    </div>
+
+                    <form th:action="@{/tickets/{id}/comments(id=${ticket.id})}" method="post"
+                          th:object="${internalCommentForm}" class="comment-composer internal">
+                        <input type="hidden" name="visibility" value="INTERNAL"/>
+                        <span class="avatar avatar-md" th:style="'background:' + ${currentUser.avatarColor}"
+                              th:text="${currentUser.initials}">VR</span>
+                        <div class="composer-main">
+                            <textarea th:field="*{body}" rows="3" maxlength="8000"
+                                      placeholder="Hipótesis, logs, comandos o hallazgos solo para el equipo..."></textarea>
+                            <div class="composer-actions">
+                                <span class="hint">
+                                    <svg class="icon"><use href="#i-lock"/></svg>
+                                    Fondo ámbar: nunca se muestra al cliente.
+                                </span>
+                                <button type="submit" class="btn btn-secondary btn-sm">
+                                    <svg class="icon"><use href="#i-lock"/></svg>
+                                    Guardar nota interna
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </article>
+
+            <article class="card" id="audit">
+                <div class="card-head">
+                    <div>
+                        <h2 class="card-title">Historial de auditoría</h2>
+                        <p class="card-subtitle">Cada cambio queda registrado con autor y fecha.</p>
+                    </div>
+                    <span class="badge badge-slate" th:text="${#lists.size(ticket.audit)} + ' eventos'">6 eventos</span>
+                </div>
+                <div class="audit-tabs" role="tablist">
+                    <button type="button" class="audit-tab active" data-audit-target="all">Todo</button>
+                    <button type="button" class="audit-tab" data-audit-target="status">Estados</button>
+                    <button type="button" class="audit-tab" data-audit-target="comment">Comentarios</button>
+                    <button type="button" class="audit-tab" data-audit-target="time">Tiempo</button>
+                </div>
+                <div class="timeline" th:if="${ticket.audit != null and !ticket.audit.isEmpty()}">
+                    <div class="timeline-item" th:each="entry : ${ticket.audit}"
+                         th:attr="data-audit-category=${entry.category}">
+                        <span class="avatar avatar-sm" th:style="'background:' + ${entry.actorColor}"
+                              th:text="${entry.actorInitials}">CM</span>
+                        <div class="timeline-body">
+                            <p>
+                                <strong th:text="${entry.actorName}">Carlos Mendoza</strong>
+                                <span th:text="${entry.action}">cambió el estado a En revisión</span>
+                            </p>
+                            <span class="timeline-detail" th:if="${entry.detail != null}" th:text="${entry.detail}">
+                                En desarrollo → En revisión
+                            </span>
+                        </div>
+                        <span class="timeline-time" th:text="${entry.createdAtLabel}">hace 1 h</span>
+                    </div>
+                </div>
+                <div class="audit-filter-empty" id="auditFilterEmpty" hidden>
+                    No hay eventos de esta categoría.
+                </div>
+                <div class="empty-inline" th:if="${ticket.audit == null or ticket.audit.isEmpty()}">
+                    <svg class="icon"><use href="#i-activity"/></svg>
+                    Sin eventos de auditoría.
+                </div>
+            </article>
+        </div>
+
+        <aside class="detail-side">
+            <article class="card property-card" id="ticketProperties">
+                <div class="card-head">
+                    <div>
+                        <h2 class="card-title">Propiedades</h2>
+                        <p class="card-subtitle">Solo campos editables del ticket.</p>
+                    </div>
+                </div>
+
+                <div class="sla-block" th:classappend="' sla-' + ${ticket.slaState}">
+                    <div class="sla-head">
+                        <span><svg class="icon"><use href="#i-clock"/></svg> SLA</span>
+                        <strong th:text="${ticket.slaLabel}">Vencido</strong>
+                    </div>
+                    <div class="progress">
+                        <div class="progress-fill" th:style="'width:' + ${ticket.slaPercent} + '%'"></div>
+                    </div>
+                    <small th:text="${ticket.slaDetail}">Venció 19 nov · 08:30</small>
+                </div>
+
+                <div class="time-tracker" th:classappend="${ticket.timeTrackingActive} ? ' is-running' : ' is-stopped'">
+                    <div class="time-tracker-head">
+                        <span><svg class="icon"><use href="#i-clock"/></svg> Control de tiempo</span>
+                        <span class="time-tracker-state" id="timerState"
+                              th:text="${ticket.timeTrackingActive} ? 'En marcha' : 'Detenido'">Detenido</span>
+                    </div>
+                    <div class="time-tracker-total">
+                        <strong id="liveElapsed" th:text="${ticket.timeSpentLabel}"
+                                th:attr="data-spent-minutes=${ticket.timeSpentMinutes},data-spent-seconds=${ticket.timeSpentSeconds},data-start-millis=${ticket.timeTrackingStartMillis},data-active=${ticket.timeTrackingActive}">3h 20m</strong>
+                        <span>tiempo invertido acumulado</span>
+                    </div>
+                    <p class="time-tracker-info" id="timerStartInfo" th:hidden="${!ticket.timeTrackingActive}">
+                        Cronómetro iniciado <span th:text="${ticket.timeTrackingStartLabel}">19 nov · 22:30</span>
+                        <th:block th:if="${ticket.timeTrackingByName != null}">
+                            por <strong th:text="${ticket.timeTrackingByName}">Valentina Ríos</strong>
+                        </th:block>
+                    </p>
+                    <p class="time-tracker-info muted" id="timerEndInfo"
+                       th:hidden="${ticket.timeTrackingActive or ticket.timeTrackingEndLabel == null}">
+                        Última sesión finalizada: <span th:text="${ticket.timeTrackingEndLabel}">19 nov · 22:10</span>
+                    </p>
+
+                    <form data-timer-form="start" th:hidden="${!ticket.canStartTimer}"
+                          th:action="@{/tickets/{id}/time/start(id=${ticket.id})}" method="post">
+                        <button type="submit" class="btn btn-success btn-block time-tracker-btn">
+                            <svg class="icon"><use href="#i-play"/></svg>
+                            Comenzar a trabajar
+                        </button>
+                    </form>
+                    <form data-timer-form="stop" th:hidden="${!ticket.canStopTimer}"
+                          th:action="@{/tickets/{id}/time/stop(id=${ticket.id})}" method="post">
+                        <button type="submit" class="btn btn-primary btn-block time-tracker-btn">
+                            <svg class="icon"><use href="#i-check"/></svg>
+                            Detener y guardar tiempo
+                        </button>
+                    </form>
+                    <p class="time-tracker-hint" th:if="${!ticket.canStartTimer and !ticket.canStopTimer}">
+                        <svg class="icon"><use href="#i-lock"/></svg>
+                        <th:block th:if="${ticket.timeTrackingActive}">
+                            El cronómetro está en marcha; solo quien lo inició puede detenerlo.
+                        </th:block>
+                        <th:block th:if="${!ticket.timeTrackingActive and ticket.resolved}">
+                            Ticket resuelto: el cronómetro ya no admite nuevas sesiones.
+                        </th:block>
+                        <th:block th:if="${!ticket.timeTrackingActive and !ticket.resolved}">
+                            Solo el responsable asignado (o un administrador) puede mover el ticket entre análisis,
+                            desarrollo y revisión, e iniciar el cronómetro.
+                        </th:block>
+                    </p>
+                </div>
+
+                <form th:action="@{/tickets/{id}/properties(id=${ticket.id})}" method="post"
+                      th:object="${propertyForm}" class="property-form"
+                      th:attr="data-dod-gate=${ticket.dodComplete} ? 'false' : 'true',data-ticket-resolved=${ticket.resolved}">
+                    <div class="form-field">
+                        <label for="propStatus">Estado</label>
+                        <select id="propStatus" disabled>
+                            <option th:each="s : ${ticket.allowedStatuses}" th:value="${s}"
+                                    th:text="${s.label}"
+                                    th:selected="${s.name() == ticket.statusKey}">En desarrollo</option>
+                        </select>
+                        <span class="field-hint">Solo lectura. El estado cambia con el flujo o arrastrando en Kanban.</span>
+                    </div>
+                    <div class="form-field">
+                        <label for="propPriority">Prioridad</label>
+                        <select id="propPriority" th:field="*{priority}" th:disabled="${!ticket.canEditDetails}">
+                            <option th:each="p : ${priorities}" th:value="${p}" th:text="${p.label}">Crítica</option>
+                        </select>
+                    </div>
+                    <div class="form-field">
+                        <label for="propAssignee">Asignado a</label>
+                        <select id="propAssignee" th:field="*{assigneeId}" th:disabled="${!ticket.canEditDetails}">
+                            <option value="">Sin asignar</option>
+                            <option th:each="u : ${allUsers}" th:value="${u.id}"
+                                    th:text="${u.name} + ' · ' + ${u.specialtyLabel}">Valentina Ríos · Frontend</option>
+                        </select>
+                        <input type="hidden" th:if="${!ticket.canEditDetails}"
+                               name="assigneeId" th:value="*{assigneeId}"/>
+                    </div>
+                    <div class="form-field">
+                        <label for="propReviewer">Revisor (QA / Code review)</label>
+                        <select id="propReviewer" th:field="*{reviewerId}" th:disabled="${!ticket.canEditDetails}">
+                            <option value="">Sin revisor</option>
+                            <option th:each="u : ${allUsers}" th:value="${u.id}"
+                                    th:text="${u.name} + ' · ' + ${u.specialtyLabel}">Mariana Torres · Fullstack</option>
+                        </select>
+                        <input type="hidden" th:if="${!ticket.canEditDetails}"
+                               name="reviewerId" th:value="*{reviewerId}"/>
+                    </div>
+                    <div class="form-field">
+                        <label for="propTags">Etiquetas</label>
+                        <input type="text" id="propTags" th:field="*{tags}" maxlength="240"
+                               th:disabled="${!ticket.canEditDetails}"
+                               placeholder="api, hotfix, pagos"/>
+                        <span class="field-hint">Separadas por coma. Se crean si no existen.</span>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block" th:if="${ticket.canEditDetails}">
+                        <svg class="icon"><use href="#i-check"/></svg>
+                        Guardar cambios
+                    </button>
+                    <p class="time-tracker-hint" th:if="${!ticket.canEditDetails and ticket.canManageProperties}">
+                        <svg class="icon"><use href="#i-lock"/></svg>
+                        Como revisor usas los botones de flujo; los metadatos los gestiona el responsable.
+                    </p>
+                    <p class="time-tracker-hint" th:if="${!ticket.canManageProperties}">
+                        <svg class="icon"><use href="#i-lock"/></svg>
+                        Solo el responsable asignado (o un administrador) puede editar estas propiedades.
+                    </p>
+                </form>
+            </article>
+
+            <article class="card meta-card">
+                <div class="card-head">
+                    <h2 class="card-title">Detalles</h2>
+                    <p class="card-subtitle">Metadatos fijos, no editables.</p>
+                </div>
+                <dl class="meta-list">
+                    <div>
+                        <dt>ID</dt>
+                        <dd th:text="${ticket.code}">INC-106</dd>
+                    </div>
+                    <div>
+                        <dt>Cliente</dt>
+                        <dd th:text="${ticket.client != null ? ticket.client : 'Interno'}">Shoply</dd>
+                    </div>
+                    <div>
+                        <dt>Proyecto</dt>
+                        <dd>
+                            <a th:if="${ticket.projectId != null}" th:href="@{/tickets(project=${ticket.projectId})}"
+                               th:text="${ticket.projectName}">Frontend</a>
+                            <span th:unless="${ticket.projectId != null}" th:text="${ticket.projectName}">Frontend</span>
+                        </dd>
+                    </div>
+                    <div>
+                        <dt>Reportó</dt>
+                        <dd th:text="${ticket.reporter != null ? ticket.reporter.name : 'Sistema'}">Valentina Ríos</dd>
+                    </div>
+                    <div>
+                        <dt>Tipo</dt>
+                        <dd th:text="${ticket.typeLabel}">Bug</dd>
+                    </div>
+                    <div>
+                        <dt>Creado</dt>
+                        <dd th:text="${ticket.createdAtLabel}">19 noviembre 2026, 09:10</dd>
+                    </div>
+                    <div>
+                        <dt>Última actualización</dt>
+                        <dd th:text="${ticket.updatedLabel}">hace 12 min</dd>
+                    </div>
+                    <div>
+                        <dt>Objetivo SLA</dt>
+                        <dd th:text="${ticket.dueLabel}">19 noviembre 2026, 13:10</dd>
+                    </div>
+                    <div th:if="${ticket.resolvedAtLabel != null}">
+                        <dt>Resuelto</dt>
+                        <dd th:text="${ticket.resolvedAtLabel}">19 noviembre 2026, 12:00</dd>
+                    </div>
+                    <div>
+                        <dt>Bloqueo</dt>
+                        <dd th:text="${ticket.blocked} ? 'Bloqueado' : 'Sin bloqueo'">Sin bloqueo</dd>
+                    </div>
+                </dl>
+            </article>
+        </aside>
+    </div>
+
+    <div class="modal-backdrop" id="attachmentPreview" hidden>
+        <div class="modal modal-lg" role="dialog" aria-modal="true" aria-label="Vista previa del adjunto">
+            <div class="modal-head">
+                <div>
+                    <span class="eyebrow">Vista previa</span>
+                    <h2 id="attachmentPreviewTitle">Adjunto</h2>
+                    <p>Se muestra dentro del ticket, sin descargar el archivo.</p>
+                </div>
+                <button type="button" class="icon-btn" data-preview-close aria-label="Cerrar">
+                    <svg class="icon"><use href="#i-x"/></svg>
+                </button>
+            </div>
+            <div class="modal-body preview-body" id="attachmentPreviewBody"></div>
+        </div>
+    </div>
+
+    <div class="toast-inline" th:if="${toast != null}" th:text="${toast}"></div>
+</div>
+
+</body>
+</html>

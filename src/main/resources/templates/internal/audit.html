@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout('Auditoría', 'auditoria', ~{::content})}">
+<body>
+<div th:fragment="content">
+    <section class="page-head">
+        <div>
+            <span class="eyebrow"><svg class="icon"><use href="#i-shield"/></svg>Administración</span>
+            <h1>Auditoría del sistema</h1>
+            <p>Registro cronológico de los cambios realizados en los tickets del equipo.</p>
+        </div>
+        <div class="page-actions">
+            <a th:href="@{/exportar}" class="btn btn-ghost">
+                <svg class="icon"><use href="#i-download"/></svg>
+                Exportar datos
+            </a>
+            <a th:href="@{/admin}" class="btn btn-primary">
+                <svg class="icon"><use href="#i-chart"/></svg>
+                Reportes y SLA
+            </a>
+        </div>
+    </section>
+
+    <article class="card">
+        <div class="card-head">
+            <div>
+                <h2 class="card-title">Últimos movimientos</h2>
+                <p class="card-subtitle">Cambios de estado, comentarios, tiempo y propiedades.</p>
+            </div>
+            <span class="badge badge-slate" th:text="${#lists.size(activities)} + ' registros'">0 registros</span>
+        </div>
+        <div class="activity-feed" th:if="${activities != null and !activities.isEmpty()}">
+            <div class="activity-item" th:each="activity : ${activities}">
+                <span class="avatar avatar-sm" th:style="'background:' + ${activity.actorColor}"
+                      th:text="${activity.actorInitials}">VR</span>
+                <div class="activity-body">
+                    <p>
+                        <strong th:text="${activity.actorName}">Valentina Ríos</strong>
+                        <span th:text="${activity.action}">cambió el estado a En revisión</span>
+                        <a th:if="${activity.ticketId != null}"
+                           th:href="@{/tickets/{id}(id=${activity.ticketId})}"
+                           class="ticket-code" th:text="${activity.ticketCode}">INC-101</a>
+                    </p>
+                    <span class="activity-detail" th:if="${activity.detail != null}"
+                          th:text="${activity.detail}">Detalle del cambio</span>
+                </div>
+                <span class="activity-time" th:text="${activity.createdAtLabel}">hace 5 min</span>
+            </div>
+        </div>
+        <div class="empty-state compact" th:if="${activities == null or activities.isEmpty()}">
+            <p>No hay registros de auditoría todavía.</p>
+        </div>
+    </article>
+</div>
+</body>
+</html>

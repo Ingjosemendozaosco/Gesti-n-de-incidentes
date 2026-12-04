@@ -1,0 +1,5 @@
+2026-11-18 09:10:22 ERROR payment-api [trace=FP-8821] upstream timeout after 8000ms
+2026-11-18 09:10:22 WARN  hikari-pool active=50 idle=0 waiting=37
+2026-11-18 09:10:23 ERROR idempotency-repository query took 6120ms
+java.sql.SQLTimeoutException: Timeout after 6000ms
+    at com.acme.payments.IdempotencyRepository.findByKey(IdempotencyRepository.java:84)
