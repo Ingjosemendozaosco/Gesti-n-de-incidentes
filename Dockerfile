@@ -20,7 +20,7 @@ COPY --from=build /app/target/*.jar app.jar
 
 # Variables por defecto (sobreescribibles desde Render)
 ENV SPRING_PROFILES_ACTIVE=postgres
-ENV JAVA_OPTS=""
+ENV JAVA_OPTS="-XX:MaxRAMPercentage=70 -XX:+UseSerialGC -Xss512k"
 
 EXPOSE 8080
 
